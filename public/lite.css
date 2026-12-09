@@ -91,7 +91,7 @@ html[data-nfx-edition=lite] body > :not(.lite, #nogl, script) { display: none !i
 .lite-camera-gate p { max-width: 38ch; margin: 0; color: #d0d0d0; font-size: 13px; line-height: 1.45; }
 .lite-camera-gate p:not(:empty) { margin-top: 14px; }
 .lite-workbench { min-width: 0; padding-top: clamp(16px, 3vw, 48px); }
-.lite-assistant h1 {
+.lite-assistant h1, .lite-walkthrough h1 {
   font: 400 clamp(36px, 5vw, 76px)/.99 'Instrument Serif', Georgia, serif;
   letter-spacing: -.07em; margin: 0 0 20px;
 }
@@ -146,6 +146,54 @@ html[data-nfx-edition=lite] body > :not(.lite, #nogl, script) { display: none !i
 #liteEffectSelect { background: #fff; border: 1px solid var(--rule); border-radius: 3px; flex: 1; min-width: 0; min-height: 44px; padding-inline: 7px; }
 #liteAddForm button { background: var(--ink); color: #fff; border-radius: 3px; }
 .lite-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lite-guided .lite-effect-rail { margin-top: 0; }
+.lite-guided .lite-section-head { padding: 10px 0 13px; }
+.lite-guided .lite-section-head h2 {
+  font: 400 clamp(30px, 4vw, 60px)/1 'Instrument Serif', Georgia, serif;
+  letter-spacing: -.06em;
+}
+.lite button.lite-unlock {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; margin-top: 10px; padding: 0 14px; min-height: 48px;
+  border-radius: 3px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700;
+}
+.lite-unlock span { font-size: 22px; font-weight: 400; }
+.lite-walkthrough { animation: lite-reveal .22s ease both; }
+.lite-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0;
+  margin: 0 0 22px; list-style: none; color: var(--muted); font-size: 13px;
+}
+.lite-steps li { border-top: 2px solid var(--rule); padding-top: 8px; }
+.lite-steps [aria-current=step] { color: var(--ink); border-color: var(--ink); font-weight: 700; }
+.lite-walkthrough h1 { font-size: clamp(34px, 5vw, 64px); margin: 0 0 10px; }
+.lite-walk-hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+#liteWalkFilter {
+  width: 100%; min-height: 46px; margin-bottom: 8px; padding: 0 9px;
+  border: 1px solid var(--rule); border-radius: 3px; background: #fff; font-size: 16px;
+}
+.lite-walk-options {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
+  max-height: min(32svh, 300px); overflow: auto; overscroll-behavior: contain; padding: 3px;
+}
+.lite-walk-options button {
+  padding: 5px 8px; border: 1px solid var(--rule); border-radius: 3px; background: #fff;
+  text-align: start; font-size: 14px; overflow-wrap: anywhere;
+}
+.lite-walk-options button:hover { border-color: var(--ink); }
+.lite-walk-options button:focus-visible { outline-offset: 0; }
+#liteWalkEmpty { margin: 4px 0 10px; color: var(--muted); font-size: 14px; }
+.lite-walk-compare {
+  display: grid; grid-template-columns: minmax(0, 1fr) 54px; align-items: center;
+  border-block: 1px solid var(--rule); min-height: 50px;
+}
+.lite-walk-compare + label { margin-top: 12px; }
+.lite-walk-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px;
+}
+.lite-walk-actions button { font-size: 14px; }
+#liteWalkCancel { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding-inline: 0; }
+#liteWalkBack { margin-left: auto; }
+#liteWalkNext { background: var(--ink); color: #fff; font-weight: 700; border-radius: 3px; }
 @keyframes lite-reveal { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0; } }
 @media (max-width: 730px) and (orientation: portrait), (max-width: 580px) {
   .lite { display: flex; flex-direction: column; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); gap: 16px; }

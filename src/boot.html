@@ -11,7 +11,7 @@
   <title>Neuroflux</title>
   <script>
     const entry = new URLSearchParams(location.search).get('mode');
-    if (entry === 'lite' || entry === 'studio') document.documentElement.dataset.entry = entry;
+    if (['lite', 'guided', 'studio'].includes(entry)) document.documentElement.dataset.entry = entry;
     window.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
       window.nfxInstallPrompt = event;
@@ -40,6 +40,8 @@
     .cover-story p { max-width: 29ch; margin: 0 0 clamp(17px, 3vh, 34px); line-height: 1.45; font-size: clamp(16px, 1.8vw, 21px); color: #333; }
     .cover-action { min-height: 56px; max-width: 350px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; background: #121211; color: #fff; font-weight: 700; text-decoration: none; transition: background .18s ease; }
     .cover-action:hover { background: #353535; }
+    .cover-action.secondary { margin-top: 7px; min-height: 48px; background: transparent; color: #121211; border: 1px solid; }
+    .cover-action.secondary:hover { background: #e9e8e3; }
     .cover-arrow { width: 15px; height: 15px; display: inline-block; position: relative; rotate: -45deg; transition: translate .2s ease; }
     .cover-arrow::before { content: ''; position: absolute; right: 0; top: 2px; width: 11px; height: 11px; border-top: 1.5px solid; border-right: 1.5px solid; rotate: 45deg; }
     .cover-arrow::after { content: ''; position: absolute; top: 7px; width: 17px; right: -1px; border-top: 1.5px solid; }
@@ -75,8 +77,9 @@
     <div class="cover-content">
       <div class="cover-story">
         <h1>Neuroflux<br><em>Lite.</em></h1>
-        <p>Describe a look. See it live. Tune it with a few switches.</p>
+        <p>Describe a look with AI or build a menu of effects you choose.</p>
         <a class="cover-action" href="/launch.html?mode=lite">Open Lite <span class="cover-arrow" aria-hidden="true"></span></a>
+        <a class="cover-action secondary" href="/launch.html?mode=guided">Build my menu <span class="cover-arrow" aria-hidden="true"></span></a>
       </div>
       <img class="cover-image" src="/lite-cover.webp" alt="" width="980" height="900" fetchpriority="high">
     </div>
@@ -98,8 +101,9 @@
         const release = await response.json();
         if (!/^[a-f0-9]{16}$/.test(release.version)) throw Error('The release is invalid.');
         const prefix = '/releases/' + release.version + '/';
-        const path = entry === 'lite' ? release.lite : release.app;
-        if (path !== prefix + (entry === 'lite' ? 'lite.html' : 'app.html')) throw Error('This edition is unavailable.');
+        const studio = entry === 'studio';
+        const path = studio ? release.app : release.lite;
+        if (path !== prefix + (studio ? 'app.html' : 'lite.html')) throw Error('This edition is unavailable.');
         const app = await fetch(path);
         if (!app.ok) throw Error('The app files are unavailable.');
         const html = await app.text();

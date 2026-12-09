@@ -21,7 +21,7 @@
   </section>
 
   <section class="lite-workbench" aria-label="AI and effects">
-    <div class="lite-assistant">
+    <div class="lite-assistant" hidden>
       <h1>What do you<br class="lite-wide-break"> want to make?</h1>
       <form id="litePromptForm">
         <label class="lite-sr" for="litePrompt">Describe your look</label>
@@ -37,6 +37,29 @@
       </div>
     </div>
 
+    <p id="liteGuidedStatus" class="lite-status" role="status" hidden></p>
+    <section id="liteWalkthrough" class="lite-walkthrough" aria-labelledby="liteWalkTitle" hidden>
+      <ol class="lite-steps" aria-label="Unlock steps">
+        <li aria-current="step">Choose</li>
+        <li>Try</li>
+        <li>Unlock</li>
+      </ol>
+      <h1 id="liteWalkTitle" tabindex="-1">Choose an effect</h1>
+      <p id="liteWalkHint" class="lite-walk-hint"></p>
+      <div id="liteWalkPick">
+        <label class="lite-sr" for="liteWalkFilter">Filter effects</label>
+        <input id="liteWalkFilter" type="search" placeholder="Filter by effect name" autocomplete="off">
+        <div id="liteWalkOptions" class="lite-walk-options" role="group" aria-label="Available effects"></div>
+        <p id="liteWalkEmpty" role="status" hidden>No matching effects.</p>
+      </div>
+      <div id="liteWalkControls" class="lite-effect-detail" hidden></div>
+      <div class="lite-walk-actions">
+        <button type="button" id="liteWalkCancel">Close guide</button>
+        <button type="button" id="liteWalkBack" hidden>Back</button>
+        <button type="button" id="liteWalkNext" hidden>Next</button>
+      </div>
+    </section>
+
     <section class="lite-effect-rail" aria-labelledby="liteEffectsTitle">
       <div class="lite-section-head">
         <h2 id="liteEffectsTitle">Effects</h2>
@@ -44,6 +67,7 @@
       </div>
       <p id="liteEmpty" class="lite-empty">Ask for a look or add an effect.</p>
       <div id="liteEffects"></div>
+      <button id="liteUnlock" class="lite-unlock" type="button" hidden>Unlock an effect <span aria-hidden="true">+</span></button>
       <details id="liteLibrary">
         <summary>Add an effect</summary>
         <form id="liteAddForm">

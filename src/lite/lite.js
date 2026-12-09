@@ -3,9 +3,11 @@ import camera from '../../lib/camera-fx.cjs';
 import {CameraRenderer} from '../camera/renderer.js';
 import {MotionController} from '../performance/motion.js';
 import {holdSliders} from '../performance/hold-slider.js';
+import {mountWalkthrough} from './walkthrough.js';
 
 const {effects, byId, presets, normalizeLook, MAX_EFFECTS} = lite;
-const storageKey = 'neuroflux.lite.looks.v1';
+const guided = new URLSearchParams(location.search).get('mode') === 'guided';
+const storageKey = guided ? 'neuroflux.guided.looks.v1' : 'neuroflux.lite.looks.v1';
 const $ = id => document.getElementById(id);
 const rig = window.NFXRig;
 const motion = window.NFXMotion = new MotionController();
@@ -58,11 +60,11 @@ const cameraBridge = {
 };
 window.NFXPerformance = cameraBridge;
 
-function applyLook() {
+function applyLook(rendered = look) {
   const values = Object.fromEntries(effects.filter(effect => effect.source === 'visual')
     .map(effect => [effect.param, effect.neutral]));
   const cameraNodes = [];
-  for (const row of look.effects) {
+  for (const row of rendered.effects) {
     const effect = byId.get(row.id);
     if (effect.source === 'visual' && row.enabled) {
       values[effect.param] = effect.detail
@@ -80,7 +82,7 @@ function applyLook() {
     }
   }
   cameraBridge.stack = {version: 1, enabled: true, nodes: cameraNodes};
-  Object.assign(values, {mode: look.mode, pal: look.palette, camMix: 1, camEdge: 0, rHigh: 0, fish: 0});
+  Object.assign(values, {mode: rendered.mode, pal: rendered.palette, camMix: 1, camEdge: 0, rHigh: 0, fish: 0});
   for (const [id, value] of Object.entries(values)) rig.setParam(id, value, 'silent');
   if (look.source === 'visual' && cameraLive) {
     cameraLive = false;
@@ -90,7 +92,7 @@ function applyLook() {
 }
 
 function say(message) {
-  $('liteStatus').textContent = message;
+  $(guided ? 'liteGuidedStatus' : 'liteStatus').textContent = message;
 }
 
 function renderSource() {
@@ -101,7 +103,6 @@ function renderSource() {
   label.firstElementChild.classList.toggle('is-live', !wantsCamera || cameraLive);
   label.lastChild.textContent = wantsCamera ? (cameraLive ? ' Live camera' : ' Camera off') : ' Live visuals';
   $('liteCameraGate').hidden = !wantsCamera || cameraLive;
-  $('liteCameraStatus').textContent = '';
 }
 
 async function openCamera() {
@@ -192,6 +193,33 @@ function slider(name, value, limits, onInput) {
   return label;
 }
 
+function effectSwitch(effect, row, update) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'lite-switch';
+  button.setAttribute('role', 'switch');
+  button.setAttribute('aria-label', effect.name);
+  button.setAttribute('aria-checked', String(row.enabled));
+  button.innerHTML = '<span class="lite-track" aria-hidden="true"></span>';
+  button.onclick = () => {
+    const enabled = button.getAttribute('aria-checked') !== 'true';
+    button.setAttribute('aria-checked', String(enabled));
+    update({enabled});
+  };
+  return button;
+}
+
+function effectSliders(effect, row, update) {
+  const sliders = [];
+  if (!effect.detail || effect.source === 'camera')
+    sliders.push(slider('Strength', Math.round(row.strength * 100), {min: 0, max: 100},
+      value => update({strength: value / 100})));
+  if (effect.detail)
+    sliders.push(slider(effect.detail, row.count, {min: 1, max: 16},
+      count => update(effect.source === 'visual' ? {count, strength: 1} : {count})));
+  return sliders;
+}
+
 function effectRow(row) {
   const effect = byId.get(row.id);
   const section = document.createElement('article');
@@ -199,9 +227,9 @@ function effectRow(row) {
   section.dataset.effect = row.id;
   section.innerHTML = `<div class="lite-effect-row">
     <button type="button"><span data-name></span><span class="lite-chevron" aria-hidden="true">⌄</span></button>
-    <button class="lite-switch" type="button" role="switch"><span class="lite-track" aria-hidden="true"></span></button>
   </div><div class="lite-effect-detail"><p></p></div>`;
-  const [toggleDetail, power] = section.querySelectorAll('button');
+  const toggleDetail = section.querySelector('button');
+  const update = change => updateRow(row.id, change);
   const detail = section.querySelector('.lite-effect-detail');
   const updateExpanded = () => {
     detail.hidden = !expanded.has(row.id);
@@ -211,51 +239,58 @@ function effectRow(row) {
   toggleDetail.setAttribute('aria-controls', detail.id);
   section.querySelector('[data-name]').textContent = effect.name;
   detail.firstElementChild.textContent = effect.description;
-  power.setAttribute('aria-label', effect.name);
-  power.setAttribute('aria-checked', String(row.enabled));
-  power.onclick = () => {
-    const on = power.getAttribute('aria-checked') === 'true';
-    power.setAttribute('aria-checked', String(!on));
-    updateRow(row.id, {enabled: !on});
-  };
+  section.querySelector('.lite-effect-row').append(effectSwitch(effect, row, update));
   toggleDetail.onclick = () => {
     if (expanded.has(row.id)) expanded.delete(row.id);
     else expanded.add(row.id);
     updateExpanded();
   };
-  if (!effect.detail || effect.source === 'camera')
-    detail.append(slider('Strength', Math.round(row.strength * 100), {min: 0, max: 100},
-      value => updateRow(row.id, {strength: value / 100})));
-  if (effect.detail)
-    detail.append(slider(effect.detail, row.count, {min: 1, max: 16},
-      count => updateRow(row.id, effect.source === 'visual' ? {count, strength: 1} : {count})));
+  detail.append(...effectSliders(effect, row, update));
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'lite-text-button';
-  remove.textContent = 'Remove effect';
+  remove.textContent = guided ? 'Remove from menu' : 'Remove effect';
   remove.onclick = () => {
     cancelRequest();
     expanded.delete(row.id);
     updateLook({...look, effects: look.effects.filter(item => item.id !== row.id)}, {retainExpanded: true});
-    $('liteLibrary').querySelector('summary').focus();
+    if (guided) {
+      say(effect.name + ' removed from your menu.');
+      $('liteUnlock').focus();
+    } else $('liteLibrary').querySelector('summary').focus();
   };
   detail.append(remove);
   updateExpanded();
   return section;
 }
 
-function renderEffects() {
-  const available = effects.filter(effect => effect.source === look.source && !look.effects.some(row =>
+function availableEffects() {
+  if (look.effects.length >= MAX_EFFECTS) return [];
+  return effects.filter(effect => effect.source === look.source && !look.effects.some(row =>
     row.id === effect.id || (effect.param && byId.get(row.id).param === effect.param)));
+}
+
+function createDraft(effect) {
+  return {id: effect.id, enabled: true, strength: effect.detail && effect.source === 'visual' ? 1 : 0.55,
+    ...(effect.detail && {count: 6})};
+}
+
+function renderEffects() {
+  const available = availableEffects();
   $('liteEffects').replaceChildren(...look.effects.map(effectRow));
-  $('liteReset').hidden = look.effects.length === 0;
+  $('liteReset').hidden = guided || look.effects.length === 0;
   $('liteEmpty').hidden = look.effects.length > 0;
+  if (guided) {
+    $('liteUnlock').hidden = available.length === 0;
+    $('liteLibrary').hidden = true;
+    return;
+  }
   $('liteReview').hidden = !baseline;
   const select = $('liteEffectSelect');
   const previous = select.value;
   select.replaceChildren(...available.map(effect => new Option(effect.name, effect.id)));
   if (available.some(effect => effect.id === previous)) select.value = previous;
-  $('liteLibrary').hidden = !available.length || look.effects.length >= MAX_EFFECTS;
+  $('liteLibrary').hidden = !available.length;
 }
 
 async function ask(event) {
@@ -291,26 +326,60 @@ async function ask(event) {
   }
 }
 
-$('litePromptForm').addEventListener('submit', ask);
+const walkthrough = guided ? mountWalkthrough({
+  rail: $('liteEffectsTitle').closest('section'),
+  createDraft,
+  makeSwitch: effectSwitch,
+  makeSliders: effectSliders,
+  preview: row => applyLook(row ? {...look, effects: [...look.effects, row]} : look),
+  unlock: row => {
+    updateLook({...look, effects: [...look.effects, row]}, {retainExpanded: true});
+    say(byId.get(row.id).name + ' unlocked.');
+    $('liteEffects').lastElementChild?.querySelector('button').focus();
+  },
+}) : null;
+
+if (guided) {
+  document.title = 'Neuroflux Guided';
+  $('nfxLite').classList.add('lite-guided');
+  const brand = document.querySelector('.lite-brand');
+  brand.querySelector('em').textContent = 'Guided';
+  brand.setAttribute('aria-label', 'Neuroflux Guided, back to cover');
+  document.querySelector('.lite-workbench').setAttribute('aria-label', 'Your guided effects menu');
+  $('liteEffectsTitle').textContent = 'Your menu';
+  $('liteEmpty').textContent = 'Unlock an effect to try it live and add it here.';
+  $('liteGuidedStatus').hidden = false;
+  $('liteUnlock').onclick = () => {
+    say('');
+    walkthrough.open(availableEffects(), look.source);
+  };
+} else {
+  document.querySelector('.lite-assistant').hidden = false;
+  $('litePromptForm').addEventListener('submit', ask);
+  for (const preset of presets) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = preset.name;
+    button.onclick = () => {
+      cancelRequest();
+      updateLook(preset, {preview: true});
+      say(preset.blurb);
+    };
+    $('litePresets').append(button);
+  }
+}
 $('liteCamera').addEventListener('click', openCamera);
 for (const button of document.querySelectorAll('.lite-sources button')) {
   button.onclick = () => {
     if (look.source === button.dataset.source) return;
+    const wasGuiding = walkthrough?.active;
+    walkthrough?.close({restoreFocus: false});
     cancelRequest();
+    $('liteCameraStatus').textContent = '';
     updateLook(looks[button.dataset.source]);
     say('');
+    if (wasGuiding) walkthrough.open(availableEffects(), look.source);
   };
-}
-for (const preset of presets) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = preset.name;
-  button.onclick = () => {
-    cancelRequest();
-    updateLook(preset, {preview: true});
-    say(preset.blurb);
-  };
-  $('litePresets').append(button);
 }
 
 $('liteAddForm').onsubmit = event => {
@@ -318,7 +387,7 @@ $('liteAddForm').onsubmit = event => {
   const id = $('liteEffectSelect').value;
   if (!byId.has(id) || look.effects.length >= MAX_EFFECTS) return;
   cancelRequest();
-  updateLook({...look, effects: [...look.effects, {id, strength: byId.get(id).detail && look.source === 'visual' ? 1 : 0.55}]},
+  updateLook({...look, effects: [...look.effects, createDraft(byId.get(id))]},
     {retainExpanded: true});
   $('liteLibrary').open = false;
   $('liteEffects').lastElementChild?.querySelector('button').focus();
