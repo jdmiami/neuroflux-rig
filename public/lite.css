@@ -242,3 +242,48 @@ html[data-nfx-edition=lite] body > :not(.lite, #nogl, script) { display: none !i
   .lite-effect-rail { margin-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .lite *, .lite *::before { transition: none !important; animation: none !important; } }
+
+.lite-chain-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+.lite-chain-actions button { border: 1px solid var(--rule); border-radius: 3px; font-size: 13px; font-weight: 700; }
+.lite-chain-actions button:hover { border-color: var(--ink); }
+.lite-chain-drafting > :is(#liteEffects, #liteUnlock, #liteEmpty) { display: none !important; }
+.lite-shuffle-preview { padding: 12px; margin-bottom: 10px; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+.lite-chain-size { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 700; }
+.lite-shuffle-preview select { min-width: 64px; min-height: 44px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); padding: 0 8px; }
+#liteChainNames { margin: 12px 0; overflow-wrap: anywhere; line-height: 1.4; font-size: 14px; }
+.lite-shuffle-preview .lite-chain-actions { margin-bottom: 0; }
+
+#liteLayerView[open] {
+  --card-width: min(65%, 560px);
+  --card-shift: clamp(62px, 20vw, 205px);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  gap: 8px; width: min(calc(100% - 20px), 1040px); max-width: none;
+  max-height: calc(100dvh - 20px); min-height: min(620px, calc(100dvh - 20px));
+  margin: auto; padding: clamp(10px, 2vw, 22px);
+  background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 5px;
+}
+#liteLayerView::backdrop { background: #121211c9; }
+.lite-layer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--rule); }
+.lite-layer-head h2 { margin: 0; font: 400 clamp(26px, 4vw, 43px)/1 'Instrument Serif', Georgia, serif; letter-spacing: -.06em; }
+.lite-layer-head button { text-decoration: underline; text-underline-offset: 3px; }
+.lite-layer-deck { position: relative; min-height: min(220px, 39dvh); overflow: clip; perspective: 900px; touch-action: pan-y; isolation: isolate; }
+.lite button.lite-layer-card {
+  position: absolute; display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  inset: 50% auto auto 50%; width: var(--card-width); height: min(86%, 365px);
+  padding: 0; border: 1px solid #3f3e38; border-radius: 5px; overflow: hidden;
+  background: #202020; color: white; z-index: 1; text-align: left;
+  transform: translate(-50%, -50%) translateX(var(--layer-x, 0px)) translateZ(var(--layer-z, 0px)) rotateY(var(--layer-angle, 0deg));
+  transition: transform 260ms cubic-bezier(.2,.8,.25,1), opacity 180ms ease;
+}
+.lite-layer-card canvas { display: block; width: 100%; height: 100%; object-fit: cover; background: #202020; }
+.lite-layer-card span { display: block; padding: 8px; font-size: 13px; font-weight: 700; line-height: 1.28; overflow-wrap: anywhere; }
+.lite button.lite-layer-card[data-position="0"] { z-index: 2; box-shadow: 0 7px 22px #1212114d; }
+.lite-layer-card[data-position="-1"] { --layer-x: calc(-1 * var(--card-shift)); --layer-z: -130px; --layer-angle: 20deg; opacity: .78; }
+.lite-layer-card[data-position="1"] { --layer-x: var(--card-shift); --layer-z: -130px; --layer-angle: -20deg; opacity: .78; }
+#liteLayerInfo { margin: 0; min-height: 19px; color: var(--muted); font-size: 14px; line-height: 1.32; text-align: center; }
+#liteLayerCamera { justify-self: center; border: 1px solid var(--rule); border-radius: 3px; font-weight: 700; }
+.lite-layer-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 5px; }
+.lite-layer-nav > button { padding: 0; font-size: 24px; }
+#liteLayerTrack { position: relative; display: flex; align-items: center; gap: 5px; overflow: auto; padding: 3px; }
+#liteLayerTrack button { flex: none; padding: 0 9px; border: 1px solid var(--rule); border-radius: 3px; font-size: 13px; }
+#liteLayerTrack [aria-current="step"] { background: var(--ink); color: white; border-color: var(--ink); }

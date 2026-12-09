@@ -4,8 +4,9 @@ import {CameraRenderer} from '../camera/renderer.js';
 import {MotionController} from '../performance/motion.js';
 import {holdSliders} from '../performance/hold-slider.js';
 import {mountWalkthrough} from './walkthrough.js';
+import {mountChain} from './chain.js';
 
-const {effects, byId, presets, normalizeLook, MAX_EFFECTS} = lite;
+const {effects, byId, presets, normalizeLook, createDraft, MAX_EFFECTS} = lite;
 const guided = new URLSearchParams(location.search).get('mode') === 'guided';
 const storageKey = guided ? 'neuroflux.guided.looks.v1' : 'neuroflux.lite.looks.v1';
 const $ = id => document.getElementById(id);
@@ -45,16 +46,21 @@ const cameraBridge = {
     if (video?.readyState < 2 || !video || !this.stack.nodes.some(n => !n.bypass && n.wet > 0)) {
       if (this.active) this.renderer.release();
       this.active = false;
+      chainControls?.frame(now);
       return;
     }
-    if (this.failedStack === this.stack) return;
     try {
+      if (this.failedStack === this.stack) return;
       this.renderer ??= new CameraRenderer();
       this.active = true;
-      this.cameraFrame = this.renderer.render(video, this.stack, {now, clock: motion.clock, held: motion.held, level, bpm});
+      this.cameraFrame = this.renderer.render(video, this.stack, {
+        now, clock: motion.clock, held: motion.held, level, bpm, previewStages: chainControls?.cameraStages(now),
+      });
     } catch {
       this.failedStack = this.stack;
       say('Camera effects are unavailable on this device. The live feed is still visible.');
+    } finally {
+      chainControls?.frame(now);
     }
   },
 };
@@ -106,7 +112,7 @@ function renderSource() {
 }
 
 async function openCamera() {
-  if (cameraRequest) return;
+  if (cameraRequest) return false;
   const button = $('liteCamera');
   cameraRequest = true;
   button.disabled = true;
@@ -115,13 +121,13 @@ async function openCamera() {
     const live = await rig.liteCamera(true);
     if (look.source !== 'camera') {
       await rig.liteCamera(false);
-      return;
+      return false;
     }
     cameraLive = live;
     renderSource();
     if (!live) {
       $('liteCameraStatus').textContent = 'Camera unavailable. Check this site’s camera permission and try again.';
-      return;
+      return false;
     }
     rig.cameraSource().video?.srcObject?.getVideoTracks()[0]?.addEventListener('ended', () => {
       cameraLive = false;
@@ -130,6 +136,7 @@ async function openCamera() {
       $('liteCameraStatus').textContent = 'The camera disconnected. Tap to reconnect.';
     }, {once: true});
     document.querySelector('[data-source=camera]').focus();
+    return true;
   } finally {
     button.disabled = false;
     cameraRequest = false;
@@ -270,11 +277,6 @@ function availableEffects(target = look) {
     row.id === effect.id || (effect.param && byId.get(row.id).param === effect.param)));
 }
 
-function createDraft(effect) {
-  return {id: effect.id, enabled: true, strength: effect.detail && effect.source === 'visual' ? 1 : 0.55,
-    ...(effect.detail && {count: 6})};
-}
-
 function renderEffects() {
   const available = availableEffects();
   $('liteEffects').replaceChildren(...look.effects.map(effectRow));
@@ -327,11 +329,29 @@ async function ask(event) {
 }
 
 function switchSource(source) {
+  chainControls?.discard({restore: false});
   cancelRequest();
   $('liteCameraStatus').textContent = '';
   updateLook(looks[source]);
   say('');
 }
+
+const chainControls = guided ? mountChain({
+  getLook: () => look,
+  preview: applyLook,
+  keep: value => {
+    updateLook(value, {retainExpanded: true});
+    say('Chain kept.');
+  },
+  rig,
+  cameraFrame: stage => {
+    if (stage === 'camera-raw') return rig.cameraSource().video;
+    if (stage) return cameraBridge.renderer?.previews.get(stage);
+    return cameraBridge.cameraFrame || (!cameraBridge.stack.nodes.some(node => !node.bypass && node.wet) && rig.cameraSource().video);
+  },
+  clearCameraFrames: () => cameraBridge.renderer?.clearPreviews(),
+  enableCamera: openCamera,
+}) : null;
 
 const walkthrough = guided ? mountWalkthrough({
   rail: $('liteEffectsTitle').closest('section'),

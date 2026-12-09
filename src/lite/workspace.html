@@ -76,6 +76,25 @@
         <button id="liteReset" class="lite-text-button" type="button" hidden>Clear effects</button>
       </div>
       <p id="liteEmpty" class="lite-empty">Ask for a look or add an effect.</p>
+      <div id="liteChainActions" class="lite-chain-actions" hidden>
+        <button type="button" id="liteShuffle">Shuffle chain</button>
+        <button type="button" id="liteLayerOpen" aria-haspopup="dialog">Layer view</button>
+      </div>
+      <section id="liteShufflePreview" class="lite-shuffle-preview" aria-label="Shuffled chain" hidden>
+        <div class="lite-chain-size">
+          <label for="liteChainSize">Chain length</label>
+          <select id="liteChainSize">
+            <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+            <option value="5">5</option><option value="6">6</option>
+          </select>
+        </div>
+        <p id="liteChainNames" role="status"></p>
+        <div class="lite-chain-actions">
+          <button type="button" id="liteChainCancel">Cancel</button>
+          <button type="button" id="liteChainAgain">Shuffle again</button>
+          <button type="button" id="liteChainKeep" class="lite-finder-primary">Keep chain</button>
+        </div>
+      </section>
       <div id="liteEffects"></div>
       <button id="liteUnlock" class="lite-unlock" type="button" hidden>Unlock an effect <span aria-hidden="true">+</span></button>
       <details id="liteLibrary">
@@ -88,4 +107,18 @@
       </details>
     </section>
   </section>
+  <dialog id="liteLayerView" aria-labelledby="liteLayerTitle">
+    <div class="lite-layer-head">
+      <h2 id="liteLayerTitle">Layer view</h2>
+      <button type="button" id="liteLayerClose" autofocus>Close</button>
+    </div>
+    <div id="liteLayerDeck" class="lite-layer-deck" aria-label="Effect layer cards"></div>
+    <p id="liteLayerInfo" role="status"></p>
+    <button type="button" id="liteLayerCamera" hidden>Turn on camera</button>
+    <nav class="lite-layer-nav" aria-label="Browse effect layers">
+      <button type="button" id="liteLayerPrev" aria-label="Previous layer">‹</button>
+      <div id="liteLayerTrack"></div>
+      <button type="button" id="liteLayerNext" aria-label="Next layer">›</button>
+    </nav>
+  </dialog>
 </main>
