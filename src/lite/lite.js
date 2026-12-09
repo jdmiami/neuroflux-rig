@@ -1,0 +1,361 @@
+import lite from '../../lib/lite.cjs';
+import camera from '../../lib/camera-fx.cjs';
+import {CameraRenderer} from '../camera/renderer.js';
+import {MotionController} from '../performance/motion.js';
+import {holdSliders} from '../performance/hold-slider.js';
+
+const {effects, byId, presets, normalizeLook, MAX_EFFECTS} = lite;
+const storageKey = 'neuroflux.lite.looks.v1';
+const $ = id => document.getElementById(id);
+const rig = window.NFXRig;
+const motion = window.NFXMotion = new MotionController();
+motion.simPlaying = true;
+
+function savedLooks() {
+  try { return JSON.parse(localStorage.getItem(storageKey)) || {}; }
+  catch { return {}; }
+}
+
+const saved = savedLooks();
+const looks = {
+  visual: normalizeLook({...saved.visual, source: 'visual'}),
+  camera: normalizeLook({...saved.camera, source: 'camera'}),
+};
+let look = saved.source === 'camera' ? looks.camera : looks.visual;
+let baseline = null;
+let expanded = new Set();
+let cameraLive = false;
+let cameraRequest = false;
+let request = null;
+
+const canvas = $('gl');
+$('liteStage').prepend(canvas);
+new ResizeObserver(() => rig.takeLayout()).observe($('liteStage'));
+rig.takeLayout();
+
+// Keep the engine's native frame path and use only the camera nodes in this look.
+const cameraBridge = {
+  stack: camera.empty(),
+  frame(now) {
+    const {video, level, bpm} = rig.cameraSource();
+    this.lastFrame = now;
+    this.cameraFrame = null;
+    if (video?.readyState < 2 || !video || !this.stack.nodes.some(n => !n.bypass && n.wet > 0)) {
+      if (this.active) this.renderer.release();
+      this.active = false;
+      return;
+    }
+    if (this.failedStack === this.stack) return;
+    try {
+      this.renderer ??= new CameraRenderer();
+      this.active = true;
+      this.cameraFrame = this.renderer.render(video, this.stack, {now, clock: motion.clock, held: motion.held, level, bpm});
+    } catch {
+      this.failedStack = this.stack;
+      say('Camera effects are unavailable on this device. The live feed is still visible.');
+    }
+  },
+};
+window.NFXPerformance = cameraBridge;
+
+function applyLook() {
+  const values = Object.fromEntries(effects.filter(effect => effect.source === 'visual')
+    .map(effect => [effect.param, effect.neutral]));
+  const cameraNodes = [];
+  for (const row of look.effects) {
+    const effect = byId.get(row.id);
+    if (effect.source === 'visual' && row.enabled) {
+      values[effect.param] = effect.detail
+        ? Math.round((row.count - 1) * row.strength)
+        : effect.neutral + (effect.max - effect.neutral) * row.strength;
+    }
+    if (effect.source === 'camera') {
+      const node = camera.node(effect.effect, 'fx-lite-' + effect.effect);
+      node.bypass = !row.enabled;
+      node.wet = row.strength;
+      if (row.count != null) node.params.count = row.count;
+      if (effect.animate) node.params.autoplay = true;
+      if (['exposure', 'contrast', 'saturation', 'temperature-tint'].includes(effect.effect)) node.params.amount = 0.65;
+      cameraNodes.push(node);
+    }
+  }
+  cameraBridge.stack = {version: 1, enabled: true, nodes: cameraNodes};
+  Object.assign(values, {mode: look.mode, pal: look.palette, camMix: 1, camEdge: 0, rHigh: 0, fish: 0});
+  for (const [id, value] of Object.entries(values)) rig.setParam(id, value, 'silent');
+  if (look.source === 'visual' && cameraLive) {
+    cameraLive = false;
+    void rig.liteCamera(false);
+  }
+  renderSource();
+}
+
+function say(message) {
+  $('liteStatus').textContent = message;
+}
+
+function renderSource() {
+  const wantsCamera = look.source === 'camera';
+  for (const button of document.querySelectorAll('.lite-sources button'))
+    button.setAttribute('aria-pressed', String(button.dataset.source === look.source));
+  const label = $('liteSourceLabel');
+  label.firstElementChild.classList.toggle('is-live', !wantsCamera || cameraLive);
+  label.lastChild.textContent = wantsCamera ? (cameraLive ? ' Live camera' : ' Camera off') : ' Live visuals';
+  $('liteCameraGate').hidden = !wantsCamera || cameraLive;
+  $('liteCameraStatus').textContent = '';
+}
+
+async function openCamera() {
+  if (cameraRequest) return;
+  const button = $('liteCamera');
+  cameraRequest = true;
+  button.disabled = true;
+  $('liteCameraStatus').textContent = 'Waiting for camera access…';
+  try {
+    const live = await rig.liteCamera(true);
+    if (look.source !== 'camera') {
+      await rig.liteCamera(false);
+      return;
+    }
+    cameraLive = live;
+    renderSource();
+    if (!live) {
+      $('liteCameraStatus').textContent = 'Camera unavailable. Check this site’s camera permission and try again.';
+      return;
+    }
+    rig.cameraSource().video?.srcObject?.getVideoTracks()[0]?.addEventListener('ended', () => {
+      cameraLive = false;
+      void rig.liteCamera(false);
+      renderSource();
+      $('liteCameraStatus').textContent = 'The camera disconnected. Tap to reconnect.';
+    }, {once: true});
+    document.querySelector('[data-source=camera]').focus();
+  } finally {
+    button.disabled = false;
+    cameraRequest = false;
+  }
+}
+
+function remember() {
+  if (baseline) return false;
+  looks[look.source] = look;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({...looks, source: look.source}));
+    return true;
+  } catch { return false; }
+}
+
+function cancelRequest() {
+  if (!request) return;
+  request.abort();
+  request = null;
+  $('liteAsk').disabled = false;
+  say('');
+}
+
+function updateLook(next, {preview = false, retainExpanded = false} = {}) {
+  if (preview) baseline ??= look;
+  look = normalizeLook(next, look);
+  if (!retainExpanded) expanded = new Set();
+  remember();
+  applyLook();
+  renderEffects();
+}
+
+function updateRow(id, change) {
+  cancelRequest();
+  look = {...look, effects: look.effects.map(row => row.id === id ? {...row, ...change} : row)};
+  remember();
+  applyLook();
+}
+
+function slider(name, value, limits, onInput) {
+  const label = document.createElement('label');
+  const title = document.createElement('span');
+  const output = document.createElement('output');
+  const input = document.createElement('input');
+  title.textContent = name;
+  input.type = 'range';
+  input.min = limits.min;
+  input.max = limits.max;
+  input.step = 1;
+  input.value = value;
+  input.setAttribute('aria-label', name);
+  const update = () => {
+    output.value = input.value + (limits.max === 100 ? '%' : '');
+  };
+  input.addEventListener('input', () => {
+    update();
+    onInput(Number(input.value));
+  });
+  update();
+  label.append(title, output, input);
+  return label;
+}
+
+function effectRow(row) {
+  const effect = byId.get(row.id);
+  const section = document.createElement('article');
+  section.className = 'lite-effect';
+  section.dataset.effect = row.id;
+  section.innerHTML = `<div class="lite-effect-row">
+    <button type="button"><span data-name></span><span class="lite-chevron" aria-hidden="true">⌄</span></button>
+    <button class="lite-switch" type="button" role="switch"><span class="lite-track" aria-hidden="true"></span></button>
+  </div><div class="lite-effect-detail"><p></p></div>`;
+  const [toggleDetail, power] = section.querySelectorAll('button');
+  const detail = section.querySelector('.lite-effect-detail');
+  const updateExpanded = () => {
+    detail.hidden = !expanded.has(row.id);
+    toggleDetail.setAttribute('aria-expanded', String(!detail.hidden));
+  };
+  detail.id = 'lite-detail-' + row.id;
+  toggleDetail.setAttribute('aria-controls', detail.id);
+  section.querySelector('[data-name]').textContent = effect.name;
+  detail.firstElementChild.textContent = effect.description;
+  power.setAttribute('aria-label', effect.name);
+  power.setAttribute('aria-checked', String(row.enabled));
+  power.onclick = () => {
+    const on = power.getAttribute('aria-checked') === 'true';
+    power.setAttribute('aria-checked', String(!on));
+    updateRow(row.id, {enabled: !on});
+  };
+  toggleDetail.onclick = () => {
+    if (expanded.has(row.id)) expanded.delete(row.id);
+    else expanded.add(row.id);
+    updateExpanded();
+  };
+  if (!effect.detail || effect.source === 'camera')
+    detail.append(slider('Strength', Math.round(row.strength * 100), {min: 0, max: 100},
+      value => updateRow(row.id, {strength: value / 100})));
+  if (effect.detail)
+    detail.append(slider(effect.detail, row.count, {min: 1, max: 16},
+      count => updateRow(row.id, effect.source === 'visual' ? {count, strength: 1} : {count})));
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'lite-text-button';
+  remove.textContent = 'Remove effect';
+  remove.onclick = () => {
+    cancelRequest();
+    expanded.delete(row.id);
+    updateLook({...look, effects: look.effects.filter(item => item.id !== row.id)}, {retainExpanded: true});
+    $('liteLibrary').querySelector('summary').focus();
+  };
+  detail.append(remove);
+  updateExpanded();
+  return section;
+}
+
+function renderEffects() {
+  const available = effects.filter(effect => effect.source === look.source && !look.effects.some(row =>
+    row.id === effect.id || (effect.param && byId.get(row.id).param === effect.param)));
+  $('liteEffects').replaceChildren(...look.effects.map(effectRow));
+  $('liteReset').hidden = look.effects.length === 0;
+  $('liteEmpty').hidden = look.effects.length > 0;
+  $('liteReview').hidden = !baseline;
+  const select = $('liteEffectSelect');
+  const previous = select.value;
+  select.replaceChildren(...available.map(effect => new Option(effect.name, effect.id)));
+  if (available.some(effect => effect.id === previous)) select.value = previous;
+  $('liteLibrary').hidden = !available.length || look.effects.length >= MAX_EFFECTS;
+}
+
+async function ask(event) {
+  event.preventDefault();
+  const prompt = $('litePrompt').value.trim();
+  if (!prompt) return;
+  cancelRequest();
+  const controller = new AbortController();
+  request = controller;
+  $('liteAsk').disabled = true;
+  say('Building your look…');
+  try {
+    const response = await fetch('/api/ai?action=lite', {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({prompt, look}),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(55000)]),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok || !result.look) throw Error('Unavailable');
+    if (request !== controller) return;
+    updateLook(result.look, {preview: true, retainExpanded: look.source === result.look.source});
+    if ($('litePrompt').value.trim() === prompt) $('litePrompt').value = '';
+    const attribution = result.model ? (result.fallback ? 'Flash fallback · ' : '') + result.model : '';
+    say([result.say, attribution].filter(Boolean).join(' · '));
+  } catch {
+    if (request === controller) say('AI is unavailable right now. Try a starting look or add an effect.');
+  } finally {
+    if (request === controller) {
+      request = null;
+      $('liteAsk').disabled = false;
+    }
+  }
+}
+
+$('litePromptForm').addEventListener('submit', ask);
+$('liteCamera').addEventListener('click', openCamera);
+for (const button of document.querySelectorAll('.lite-sources button')) {
+  button.onclick = () => {
+    if (look.source === button.dataset.source) return;
+    cancelRequest();
+    updateLook(looks[button.dataset.source]);
+    say('');
+  };
+}
+for (const preset of presets) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = preset.name;
+  button.onclick = () => {
+    cancelRequest();
+    updateLook(preset, {preview: true});
+    say(preset.blurb);
+  };
+  $('litePresets').append(button);
+}
+
+$('liteAddForm').onsubmit = event => {
+  event.preventDefault();
+  const id = $('liteEffectSelect').value;
+  if (!byId.has(id) || look.effects.length >= MAX_EFFECTS) return;
+  cancelRequest();
+  updateLook({...look, effects: [...look.effects, {id, strength: byId.get(id).detail && look.source === 'visual' ? 1 : 0.55}]},
+    {retainExpanded: true});
+  $('liteLibrary').open = false;
+  $('liteEffects').lastElementChild?.querySelector('button').focus();
+};
+
+$('liteReset').onclick = () => {
+  cancelRequest();
+  updateLook({...look, effects: []}, {preview: true});
+  say('Effects cleared in the preview.');
+  $('liteKeep').focus();
+};
+
+$('liteKeep').onclick = () => {
+  cancelRequest();
+  baseline = null;
+  const savedOnDevice = remember();
+  renderEffects();
+  say(savedOnDevice ? 'Look kept on this device.' : 'Look kept for this session.');
+  $('litePrompt').focus();
+};
+
+$('liteUndo').onclick = () => {
+  cancelRequest();
+  const previous = baseline;
+  baseline = null;
+  updateLook(previous);
+  say('Previous look restored.');
+  $('litePrompt').focus();
+};
+
+applyLook();
+renderEffects();
+holdSliders($('nfxLite'));
+window.addEventListener('pagehide', () => {
+  if (!cameraLive && !cameraRequest) return;
+  cameraLive = false;
+  void rig.liteCamera(false);
+  renderSource();
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'}).catch(() => {});

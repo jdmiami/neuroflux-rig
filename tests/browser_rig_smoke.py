@@ -22,7 +22,7 @@ def main():
             page.route('**/api/ai**',lambda r:r.fulfill(json={'ok':True,'key':False,'models':{}}))
             page.add_init_script("""localStorage.setItem('nfx.state.v1',JSON.stringify({P:{res:0,cx:0,bloom:0,fb:0,mode:8}}));
               localStorage.setItem('nfx.studio.v1',JSON.stringify({profiles:[{width:128,height:128,fps:24},{width:128,height:192,fps:24}],settings:{countdown:0,stems:false}}));""")
-            page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded')
+            page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded')
             page.wait_for_function('window.NFXStudio?.storageReady');page.locator('#start [data-go=sim]').click()
             page.wait_for_timeout(800);page.locator('#btnMenu').click()
             page.locator('#tabs [data-p=quick]').click()

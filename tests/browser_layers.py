@@ -13,7 +13,7 @@ with sync_playwright() as p:
  page=b.new_page(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block')
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
- page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded');page.wait_for_function('window.NFXLayers&&window.NFXStudio?.storageReady')
+ page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded');page.wait_for_function('window.NFXLayers&&window.NFXStudio?.storageReady')
  page.locator('#start [data-go=sim]').click()
  def set_range(selector,value):
   page.locator(selector).evaluate('(el,value)=>{el.value=String(value);el.dispatchEvent(new Event("input",{bubbles:true}));}',value)

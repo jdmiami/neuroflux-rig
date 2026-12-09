@@ -19,7 +19,7 @@ def main():
    page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block');errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
    page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
    page.add_init_script("localStorage.setItem('nfx.state.v1',JSON.stringify({P:{res:0,cx:0,mode:8,camEdge:0,camWarp:0,camMotion:0}}));")
-   page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded');page.wait_for_function('window.NFXPerformance&&window.NFXStudio?.storageReady')
+   page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded');page.wait_for_function('window.NFXPerformance&&window.NFXStudio?.storageReady')
    page.locator('#start [data-go=sim]').click()
    assert page.evaluate('NFXMotion.held&&!NFXMotion.simPlaying&&NFXMotion.settings.silenceStop')
    # SIM is an explicit transport, and real music mute never falls back to simulation.

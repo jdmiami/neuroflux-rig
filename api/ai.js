@@ -8,6 +8,7 @@ const list = (v, d) => (v || d).split(',').map(s => s.trim()).filter(Boolean);
 const SCENE_MODELS = list(process.env.GEMINI_MODEL, 'gemini-3.8-flash,gemini-3.5-flash,gemini-3.5-flash-lite');
 const FAST_MODELS = list(process.env.GEMINI_FAST_MODEL, 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash');
 const GUIDE_MODELS = list(process.env.GEMINI_GUIDE_MODEL, 'gemini-3.8-flash,gemini-3.5-flash,gemini-3.5-flash-lite');
+const LITE_MODELS = list(process.env.GEMINI_LITE_MODEL, GUIDE_MODELS.join(','));
 const LIVE_MODEL = (process.env.GEMINI_LIVE_MODEL || 'gemini-3.5-transcribe-live').trim();
 
 const key = () => (process.env.GEMINI_API_KEY || '').trim();
@@ -59,7 +60,7 @@ async function post(url, body, ms) {
 }
 async function gemini(pool, name, system, parts, opt) {
   opt = opt || {};
-  const order = WORKS[name] ? [WORKS[name], ...pool.filter(m => m !== WORKS[name])] : pool;
+  const order = !opt.preferFirst && WORKS[name] ? [WORKS[name], ...pool.filter(m => m !== WORKS[name])] : pool;
   let last = null;
   for (const model of order) {
     let think = opt.think || 'low';
@@ -149,6 +150,33 @@ module.exports = async (req, res) => {
   const ctx = clip(JSON.stringify(body.ctx || {}), 1500);
 
   try {
+    if (action === 'lite') {
+      if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 500)
+        return send(res, 400, { ok: false, message: 'Describe a look in 500 characters or less.' });
+      const { effects, normalizeLook, MAX_EFFECTS } = require('../lib/lite.cjs');
+      const current = normalizeLook(body.look);
+      const system = `You design live looks for Neuroflux Lite. Return JSON with
+        {"source":"visual" or "camera","mode":0-8,"palette":0-5,
+        "effects":[{"id":exact catalog id,"strength":0-1,"enabled":true or false,"count":1-16}],
+        "say":"plain result summary in at most 16 words"}.
+        Use only the supplied effects for that source, no invented commands or tools.
+        Change source only if the request implies it. Camera requires a user tap to turn on.
+        Return the complete resulting effects list in render order, at most ${MAX_EFFECTS} switches.
+        For a starter look use 1–3 effects, up to 6 when the request asks for more control.
+        For a refinement retain the existing list and change just what the user requests.
+        Keep mode and palette on refinements. Omit effects the user wants removed.
+        Use count only when the catalog says a count or number of splits is available.
+        For a request unrelated to visuals, keep the current look and ask for a visual description.
+        Visual modes 0–8: hypertunnel, kaleidoscope, gyroid, liquid plasma, Julia bloom, cell division, hyperspace, sonic mandala, neon horizon.
+        Palettes 0–5: rainbow, acid green, warm solar, cool glacier, pink candy, dark purple.
+        LITE EFFECTS: ${JSON.stringify(effects.map(({id, name, source, detail}) => ({id, name, source, detail})))}`;
+      const r = await gemini(LITE_MODELS, 'lite', system, [{text: JSON.stringify({current, request: body.prompt.trim()})}],
+        {preferFirst: true, timeout: 8000});
+      if (r.error || !Array.isArray(r.out?.effects))
+        return send(res, 502, {ok: false, message: 'AI is unavailable right now. Try a starting look or add effects by hand.'});
+      return send(res, 200, {ok: true, look: normalizeLook(r.out, current), say: clip(r.out.say, 200),
+        model: r.model, fallback: r.model !== LITE_MODELS[0]});
+    }
     if (action === 'library') {
       if(typeof body.query!=='string'||!body.query.trim()||body.query.length>600)return send(res,400,{ok:false,message:'Describe a look in 600 characters or less.'});
       const fx=require('../lib/camera-fx.cjs'), knowledge=require('../lib/guide-index.json');

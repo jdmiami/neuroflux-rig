@@ -8,7 +8,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
  page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(url.replace('/showcase/','/'),wait_until='domcontentloaded');page.wait_for_function('window.NFXPerformance')
+ page.goto(url.replace('/showcase/','/launch.html?mode=studio'),wait_until='domcontentloaded');page.wait_for_function('window.NFXPerformance')
  entry=page.locator('#nfxFuzzyCamera');assert entry.is_visible();assert 0<=entry.bounding_box()['y']<844
  entry.click();assert page.url.endswith('/showcase/')
  page.wait_for_timeout(1500);page.screenshot(path='/workspace/Fuzzy-Camera-Orb.png')

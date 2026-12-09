@@ -5,7 +5,7 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,service_workers='block');errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady');page.locator('#startLandscapeTake').click();page.wait_for_function('NFXPerformance.take.enabled');page.wait_for_timeout(600)
+ page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady');page.locator('#startLandscapeTake').click();page.wait_for_function('NFXPerformance.take.enabled');page.wait_for_timeout(600)
  def rect(id):return page.locator(id).bounding_box()
  assert abs(rect('#gl')['width']-422)<2 and abs(rect('#sheet')['width']-422)<2
  assert rect('#sheet')['x']==422

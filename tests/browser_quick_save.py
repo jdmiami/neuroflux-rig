@@ -13,7 +13,7 @@ def main():
    page.on('pageerror',lambda e:errors.append(str(e)));page.on('download',lambda d:downloads.append(d))
    page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
    page.add_init_script("localStorage.setItem('nfx.state.v1',JSON.stringify({P:{res:0,cx:0,mode:8}}));")
-   origin=f'http://127.0.0.1:{server.server_port}/';page.goto(origin,wait_until='domcontentloaded')
+   origin=f'http://127.0.0.1:{server.server_port}/';page.goto(origin+'/launch.html?mode=studio',wait_until='domcontentloaded')
    page.wait_for_function('window.NFXStudio?.storageReady&&window.NFXCameraFX?.saved')
    page.locator('#start [data-go=sim]').click();page.wait_for_function('!document.getElementById("start")')
    page.wait_for_function('!document.getElementById("btnQuickSave").disabled')

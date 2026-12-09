@@ -15,6 +15,20 @@ appUpdateCard.querySelector('button').addEventListener('click', () => {
 });
 window.NFXRig = {
   takeLayout() {qn.tx=qn.ty=qn.x=qn.y=0;O(mn[Be.res]);},
+  async liteCamera(enabled) {
+    if (!liteMode) return false;
+    if (!enabled) { nt('cam', 0, 'silent'); na(); return false; }
+    nt('cam', 1, 'silent');
+    try {
+      if (await ta()) return true;
+      nt('cam', 0, 'silent');
+      return false;
+    } catch {
+      nt('cam', 0, 'silent');
+      na();
+      return false;
+    }
+  },
   ready: () => T && !!v,
   audio() {
     V();

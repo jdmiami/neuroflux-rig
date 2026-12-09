@@ -1,9 +1,9 @@
 // Touch gestures land on a scrollable shield, never on the native range track.
 // Mouse and keyboard continue to use the accessible native input.
-export function holdSliders(){
+export function holdSliders(root=document.body){
  const media=matchMedia('(pointer: coarse)'),bound=new WeakSet();let current=null;
  function cancel(commit=true){if(!current)return;const s=current;current=null;clearTimeout(s.timer);s.overlay.classList.remove('holding','armed');s.input.classList.remove('touch-armed');if(commit&&s.changed)s.input.dispatchEvent(new Event('change',{bubbles:true}));}
- function scan(){for(const input of document.querySelectorAll('input[type=range]')){
+ function scan(){for(const input of root.querySelectorAll('input[type=range]')){
   if(bound.has(input))continue;bound.add(input);
   const parent=input.parentElement;if(getComputedStyle(parent).position==='static')parent.style.position='relative';
   const overlay=document.createElement('span');overlay.className='nfx-range-shield';overlay.setAttribute('aria-hidden','true');overlay.innerHTML='<i></i>';parent.append(overlay);
@@ -15,5 +15,5 @@ export function holdSliders(){
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(type,e=>{if(current?.pointer===e.pointerId)cancel();});
  }}
- new MutationObserver(()=>{if(current&&!current.input.isConnected)cancel(false);scan();}).observe(document.body,{childList:true,subtree:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});media.addEventListener('change',()=>cancel());scan();
+ new MutationObserver(()=>{if(current&&!current.input.isConnected)cancel(false);scan();}).observe(root,{childList:true,subtree:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});media.addEventListener('change',()=>cancel());scan();
 }

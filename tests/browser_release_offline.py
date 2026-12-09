@@ -11,7 +11,7 @@ with sync_playwright() as p:
  ctx=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);page=ctx.new_page();errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.route('**/vendor/**',lambda r:r.abort())
- page.goto(f'http://127.0.0.1:{server.server_port}/launch.html');page.wait_for_function('window.NFXStudio?.storageReady && navigator.serviceWorker.controller')
+ page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio');page.wait_for_function('window.NFXStudio?.storageReady && navigator.serviceWorker.controller')
  assert page.locator('#startBYOS').count()==1
  ctx.set_offline(True);page.reload();page.wait_for_function('window.NFXStudio?.storageReady')
  assert page.locator('#startBYOS').count()==1

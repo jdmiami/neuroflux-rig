@@ -61,7 +61,7 @@ def main():
             page.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update())')
             page.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!r.waiting&&!r.installing)&&caches.has("neuroflux-local-test-current")')
             assert page.evaluate('window.cachedUpdateTest') == 'legacy', 'Installing an update must not reload a running app'
-            page.reload(wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady')
+            page.reload(wait_until='domcontentloaded');page.get_by_role('link', name='Open Full Studio').click();page.wait_for_function('window.NFXStudio?.storageReady')
             assert page.evaluate('window.cachedUpdateTest') is None
             print('PASS upgrade: a cached legacy app receives the new worker and ordinary refresh loads the new release', flush=True)
             page.goto(origin+'/update.html')
@@ -77,7 +77,7 @@ def main():
             assert page.evaluate('caches.has("neuroflux-local-test-current")')
             assert page.evaluate('navigator.serviceWorker.getRegistration().then(Boolean)')
             context.set_offline(False)
-            page.locator('#update').click();page.wait_for_url('**/launch.html?updated=*');page.wait_for_function('window.NFXStudio?.storageReady')
+            page.locator('#update').click();page.wait_for_url('**/launch.html?updated=*');page.get_by_role('link', name='Open Full Studio').click();page.wait_for_function('window.NFXStudio?.storageReady')
             assert page.evaluate('window.cachedUpdateTest') is None
             assert page.evaluate('localStorage.getItem("nfx-update-keep")') == 'settings kept'
             assert not page.evaluate('NFXStudio.settings.stems')

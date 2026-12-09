@@ -13,7 +13,7 @@ def main():
    page.on('pageerror',lambda error:errors.append(str(error)))
    page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
    page.add_init_script("localStorage.setItem('nfx.state.v1',JSON.stringify({P:{res:0,cx:0,mode:8}}));")
-   page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded')
+   page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded')
    page.wait_for_function('window.NFXCameraFX&&window.NFXStudio?.storageReady')
    page.locator('#start [data-go=sim]').click();page.evaluate("NFXRig.guideOpen('cam');NFXCameraFX.selectTab('effects')")
    assert page.locator('[data-add]').count()==8

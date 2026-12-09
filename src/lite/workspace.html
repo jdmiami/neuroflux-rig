@@ -1,0 +1,57 @@
+<main id="nfxLite" class="lite">
+  <header class="lite-header">
+    <a class="lite-brand" href="/" aria-label="Neuroflux Lite, back to cover"><strong>Neuroflux</strong> <em>Lite</em></a>
+    <a class="lite-studio" href="/launch.html?mode=studio">Full Studio <span class="lite-arrow" aria-hidden="true"></span></a>
+  </header>
+
+  <section class="lite-monitor" aria-label="Live preview">
+    <div class="lite-monitor-bar">
+      <span id="liteSourceLabel"><i aria-hidden="true"></i> Live visuals</span>
+      <div class="lite-sources" role="group" aria-label="Picture source">
+        <button type="button" data-source="visual" aria-pressed="true">Visuals</button>
+        <button type="button" data-source="camera" aria-pressed="false">Camera</button>
+      </div>
+    </div>
+    <div id="liteStage" class="lite-stage">
+      <div id="liteCameraGate" class="lite-camera-gate" hidden>
+        <button id="liteCamera" type="button">Turn on camera</button>
+        <p id="liteCameraStatus" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lite-workbench" aria-label="AI and effects">
+    <div class="lite-assistant">
+      <h1>What do you<br class="lite-wide-break"> want to make?</h1>
+      <form id="litePromptForm">
+        <label class="lite-sr" for="litePrompt">Describe your look</label>
+        <input id="litePrompt" type="text" name="prompt" required maxlength="500" autocomplete="off" placeholder="A softer, slower look…">
+        <button id="liteAsk" type="submit" aria-label="Create look" title="Create look"><span class="lite-arrow" aria-hidden="true"></span></button>
+      </form>
+      <div id="litePresets" class="lite-presets" aria-label="Starting looks"></div>
+      <p id="liteStatus" class="lite-status" role="status"></p>
+      <div id="liteReview" class="lite-review" hidden>
+        <span>Live preview</span>
+        <button id="liteUndo" type="button">Undo</button>
+        <button id="liteKeep" type="button">Keep look</button>
+      </div>
+    </div>
+
+    <section class="lite-effect-rail" aria-labelledby="liteEffectsTitle">
+      <div class="lite-section-head">
+        <h2 id="liteEffectsTitle">Effects</h2>
+        <button id="liteReset" class="lite-text-button" type="button" hidden>Clear effects</button>
+      </div>
+      <p id="liteEmpty" class="lite-empty">Ask for a look or add an effect.</p>
+      <div id="liteEffects"></div>
+      <details id="liteLibrary">
+        <summary>Add an effect</summary>
+        <form id="liteAddForm">
+          <label class="lite-sr" for="liteEffectSelect">Choose an effect</label>
+          <select id="liteEffectSelect" required></select>
+          <button type="submit">Add</button>
+        </form>
+      </details>
+    </section>
+  </section>
+</main>

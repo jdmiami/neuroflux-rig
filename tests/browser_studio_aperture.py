@@ -14,7 +14,7 @@ with sync_playwright() as p:
     page.route('https://fonts.googleapis.com/**',lambda route:route.abort())
     page.route('https://fonts.gstatic.com/**',lambda route:route.abort())
     page.add_init_script("localStorage.setItem('nfx.state.v1', JSON.stringify({P:{res:0,mode:0,fb:.45}}));")
-    page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded')
+    page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded')
     page.wait_for_function('window.NFXPerformance?.layers&&window.NFXStudio?.storageReady')
     page.locator('#start [data-go=sim]').click()
     page.wait_for_function('!document.getElementById("start")')

@@ -7,7 +7,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block'); errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady')
+ page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady')
  page.locator('#start [data-go=sim]').click();page.evaluate("NFXRig.guideOpen('color')")
  hue=page.locator('.hc[data-id=hue] input[type=range]').first;hue.wait_for(state='visible')
  before=page.evaluate('NFXRig.guideState().controls.hue');hue.focus();hue.press('End');assert page.evaluate('NFXRig.guideState().controls.hue')!=before

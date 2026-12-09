@@ -1,5 +1,5 @@
-const CACHE = 'neuroflux-local-33f1f1bcadf6396a';
-const ASSETS = ["/","/index.html","/launch.html","/release.json","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/releases/33f1f1bcadf6396a/app.html","/releases/33f1f1bcadf6396a/studio.js","/releases/33f1f1bcadf6396a/studio.css","/releases/33f1f1bcadf6396a/performance.js","/releases/33f1f1bcadf6396a/performance.css","/releases/33f1f1bcadf6396a/vision.worker.js","/releases/33f1f1bcadf6396a/guide.js","/releases/33f1f1bcadf6396a/guide.css","/releases/33f1f1bcadf6396a/guide-index.json","/releases/33f1f1bcadf6396a/export.worker.js","/releases/33f1f1bcadf6396a/pcm.worklet.js"];
+const CACHE = 'neuroflux-local-772e98f4f49def57';
+const ASSETS = ["/","/index.html","/launch.html","/release.json","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/lite-cover.webp","/releases/772e98f4f49def57/app.html","/releases/772e98f4f49def57/lite.html","/releases/772e98f4f49def57/studio.js","/releases/772e98f4f49def57/studio.css","/releases/772e98f4f49def57/performance.js","/releases/772e98f4f49def57/performance.css","/releases/772e98f4f49def57/vision.worker.js","/releases/772e98f4f49def57/guide.js","/releases/772e98f4f49def57/guide.css","/releases/772e98f4f49def57/guide-index.json","/releases/772e98f4f49def57/export.worker.js","/releases/772e98f4f49def57/pcm.worklet.js","/releases/772e98f4f49def57/lite.js","/releases/772e98f4f49def57/lite.css"];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

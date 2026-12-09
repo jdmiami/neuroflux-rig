@@ -8,7 +8,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block');errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
- page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded');page.wait_for_function('window.NFXLayers&&window.NFXStudio?.storageReady')
+ page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded');page.wait_for_function('window.NFXLayers&&window.NFXStudio?.storageReady')
  page.locator('#start [data-go=sim]').click();page.wait_for_function('!document.getElementById("start")');page.evaluate("NFXRig.setParam('res',0,'user');NFXLayers.open();NFXLayers.select('visual-contrast')")
  page.wait_for_function('!NFXLayers.deckMotion.busy')
  page.evaluate('''()=>{window.paintCount=0;const paint=NFXLayers.paint.bind(NFXLayers);NFXLayers.paint=()=>{paintCount++;return paint()};window.busyRenderCounts=[];let count=0;const render=NFXRig.render.bind(NFXRig);NFXRig.render=(...args)=>{count++;return render(...args)};const frame=NFXLayers.frame.bind(NFXLayers);NFXLayers.frame=(now)=>{count=0;const busy=NFXLayers.deckMotion.busy;frame(now);if(busy)busyRenderCounts.push(count)};}''')

@@ -5,7 +5,7 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block');errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady');page.locator('#start [data-go=sim]').click()
+ page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady');page.locator('#start [data-go=sim]').click()
  # Software GPU cannot certify phone frame-rate admission; only that probe is bypassed.
  # Capture, countdown, MediaRecorder, local storage, and UI gestures stay real.
  page.evaluate("()=>{Object.assign(NFXStudio.profiles[0],{width:128,height:128,fps:24,mode:'full',title:'My advanced title'});Object.assign(NFXStudio.settings,{kind:'audio',dual:true,stems:true,mixed:true,limit:17});NFXStudio.testOutputs=async()=>true;window.recordedTexts=[];const output=NFXStudio.outputs[0],draw=output.text;output.text=function(ctx,text,...args){if(NFXStudio.simple?.engaged)recordedTexts.push(text);return draw.call(this,ctx,text,...args)};}")

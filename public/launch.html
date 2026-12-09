@@ -1,8 +1,115 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#04050b"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Neuroflux"><title>Neuroflux</title><script>window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.nfxInstallPrompt=e;window.dispatchEvent(new Event("nfx-install-ready"));});</script></head><body style="margin:0;background:#04050b;color:#b4d4e4;font:14px system-ui;display:grid;place-items:center;height:100svh"><main><p id="bootStatus">Loading Neuroflux…</p><a href="/update.html" style="color:#45f0ff">App update help</a></main><script>
-(async()=>{try{
- const response=await fetch('/release.json',{cache:'no-store'});if(!response.ok)throw Error('Release unavailable');
- const release=await response.json();if(!/^[a-f0-9]{16}$/.test(release.version)||release.app!=='/releases/'+release.version+'/app.html')throw Error('Invalid app release');
- const app=await fetch(release.app);if(!app.ok)throw Error('App files unavailable');
- const html=await app.text();document.open();document.write(html);document.close();
-}catch(error){document.getElementById('bootStatus').textContent='Could not load the app: '+error.message+'. Check your connection and try again.';}})();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Neuroflux">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Neuroflux</title>
+  <script>
+    const entry = new URLSearchParams(location.search).get('mode');
+    if (entry === 'lite' || entry === 'studio') document.documentElement.dataset.entry = entry;
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      window.nfxInstallPrompt = event;
+      window.dispatchEvent(new Event('nfx-install-ready'));
+    });
+  </script>
+  <style>
+    :root { color-scheme: light; background: #f5f4f0; color: #121211; font-family: Inter, Arial, sans-serif; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; }
+    a:focus-visible { outline: 2px solid #121211; outline-offset: 4px; }
+    #cover {
+      width: min(100%, 1400px); min-height: 100svh; margin-inline: auto; display: grid;
+      grid-template-rows: auto 1fr auto; gap: clamp(16px, 3vh, 36px);
+      padding: max(20px, env(safe-area-inset-top)) max(22px, 5vw, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom)) max(22px, 5vw, env(safe-area-inset-left));
+    }
+    .masthead, .cover-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .masthead { border-bottom: 1px solid; padding-block: 0 12px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .masthead span:last-child { letter-spacing: .06em; font-weight: 500; text-align: right; }
+    .cover-content { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
+    .cover-story { display: grid; align-content: center; }
+    h1 { font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(76px, 11vw, 171px); font-weight: 400; letter-spacing: -.088em; line-height: .83; margin: 0 0 clamp(15px, 3vh, 32px) -.035em; }
+    h1 em { font-weight: inherit; }
+    .cover-story p { max-width: 29ch; margin: 0 0 clamp(17px, 3vh, 34px); line-height: 1.45; font-size: clamp(16px, 1.8vw, 21px); color: #333; }
+    .cover-action { min-height: 56px; max-width: 350px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; background: #121211; color: #fff; font-weight: 700; text-decoration: none; transition: background .18s ease; }
+    .cover-action:hover { background: #353535; }
+    .cover-arrow { width: 15px; height: 15px; display: inline-block; position: relative; rotate: -45deg; transition: translate .2s ease; }
+    .cover-arrow::before { content: ''; position: absolute; right: 0; top: 2px; width: 11px; height: 11px; border-top: 1.5px solid; border-right: 1.5px solid; rotate: 45deg; }
+    .cover-arrow::after { content: ''; position: absolute; top: 7px; width: 17px; right: -1px; border-top: 1.5px solid; }
+    .cover-action:hover .cover-arrow { translate: 3px -3px; }
+    .cover-foot .cover-arrow { scale: .62; margin-left: 6px; }
+    .cover-image { display: block; width: 100%; height: clamp(260px, 65vh, 690px); object-fit: cover; object-position: 50% 50%; background: #121211; }
+    .cover-foot { border-top: 1px solid; padding-top: 9px; font-size: 13px; }
+    .cover-foot a, #boot a { display: inline-flex; min-height: 44px; align-items: center; text-underline-offset: .32em; }
+    #boot { display: none; min-height: 100svh; place-content: center; justify-items: start; padding: 24px; }
+    [data-entry] #cover { display: none; }
+    [data-entry] #boot { display: grid; }
+    #bootStatus { max-width: 38ch; }
+    @media (max-width: 680px) {
+      .cover-content { grid-template-columns: 1fr; grid-template-rows: auto minmax(160px, 1fr); gap: 17px; align-items: stretch; }
+      h1 { font-size: clamp(72px, 18vw, 104px); margin-bottom: 12px; }
+      .cover-story p { margin-bottom: 15px; max-width: 32ch; }
+      .cover-action { max-width: none; }
+      .cover-image { height: 100%; max-height: 42svh; min-height: 160px; }
+    }
+    @media (orientation: landscape) and (max-height: 525px) {
+      #cover { gap: 9px; padding-block: 12px; }
+      .cover-content { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); grid-template-rows: auto; align-items: stretch; }
+      h1 { font-size: clamp(57px, 11vw, 92px); }
+      .cover-image { height: 100%; min-height: 0; max-height: 66svh; }
+      .cover-foot { padding-top: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main id="cover">
+    <header class="masthead"><span>Neuroflux</span><span>Camera &amp; visuals</span></header>
+    <div class="cover-content">
+      <div class="cover-story">
+        <h1>Neuroflux<br><em>Lite.</em></h1>
+        <p>Describe a look. See it live. Tune it with a few switches.</p>
+        <a class="cover-action" href="/launch.html?mode=lite">Open Lite <span class="cover-arrow" aria-hidden="true"></span></a>
+      </div>
+      <img class="cover-image" src="/lite-cover.webp" alt="" width="980" height="900" fetchpriority="high">
+    </div>
+    <footer class="cover-foot">
+      <a href="/launch.html?mode=studio">Open Full Studio <span class="cover-arrow" aria-hidden="true"></span></a>
+      <a href="/update.html">App updates</a>
+    </footer>
+  </main>
+  <main id="boot">
+    <p id="bootStatus" role="status">Opening Neuroflux…</p>
+    <a href="/">Back to cover</a>
+  </main>
+  <script>
+    (async () => {
+      if (!document.documentElement.dataset.entry) return;
+      try {
+        const response = await fetch('/release.json', {cache: 'no-store'});
+        if (!response.ok) throw Error('The release is unavailable.');
+        const release = await response.json();
+        if (!/^[a-f0-9]{16}$/.test(release.version)) throw Error('The release is invalid.');
+        const prefix = '/releases/' + release.version + '/';
+        const path = entry === 'lite' ? release.lite : release.app;
+        if (path !== prefix + (entry === 'lite' ? 'lite.html' : 'app.html')) throw Error('This edition is unavailable.');
+        const app = await fetch(path);
+        if (!app.ok) throw Error('The app files are unavailable.');
+        const html = await app.text();
+        document.open();
+        document.write(html);
+        document.close();
+      } catch (error) {
+        document.getElementById('bootStatus').textContent = error.message + ' Check your connection and try again.';
+      }
+    })();
+  </script>
+</body>
+</html>

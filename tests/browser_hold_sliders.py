@@ -5,7 +5,7 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block');errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady');page.locator('#start [data-go=sim]').click();page.evaluate("NFXPerformance.add('swirl');NFXRig.guideOpen('cam');NFXPerformance.selectTab('effects')")
+ page.goto(f'http://127.0.0.1:{server.server_port}/launch.html?mode=studio',wait_until='domcontentloaded');page.wait_for_function('window.NFXStudio?.storageReady');page.locator('#start [data-go=sim]').click();page.evaluate("NFXPerformance.add('swirl');NFXRig.guideOpen('cam');NFXPerformance.selectTab('effects')")
  shield=page.locator('#nfxCameraEffects [data-dial=amount] .nfx-range-shield');shield.scroll_into_view_if_needed();page.wait_for_timeout(600)
  input=page.locator('#nfxCameraEffects [data-param=amount][type=range]');before=input.input_value();shield.tap();assert input.input_value()==before
  cdp=page.context.new_cdp_session(page);box=shield.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
