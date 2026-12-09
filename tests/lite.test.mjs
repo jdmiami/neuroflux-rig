@@ -19,9 +19,10 @@ test('Lite keeps valid effects for its source and bounds values', () => {
   });
 });
 
-test('Lite requests Gemini 3.8 first and labels a validated Flash fallback', async t => {
+test('Lite requests Gemini 4 Hydrogen first and labels a validated Flash fallback', async t => {
   process.env.GEMINI_API_KEY = 'mock-neuroflux-lite-test-key';
-  process.env.GEMINI_LITE_MODEL = 'gemini-3.8-flash,gemini-3.5-flash';
+  delete process.env.GEMINI_LITE_MODEL;
+  delete process.env.GEMINI_GUIDE_MODEL;
   const handler = require('../api/ai.js');
   const models = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -30,7 +31,7 @@ test('Lite requests Gemini 3.8 first and labels a validated Flash fallback', asy
     const body = JSON.parse(options.body);
     assert.match(body.systemInstruction.parts[0].text, /cam-bloom/);
     assert.equal(JSON.parse(body.contents[0].parts[0].text).request, 'A more dreamy camera');
-    if (model === 'gemini-3.8-flash') return new Response('{}', {status: 404});
+    if (model !== 'gemini-3.5-flash') return new Response('{}', {status: 404});
     const look = {source: 'camera', effects: [{id: 'cam-bloom', strength: 0.4}, {id: 'glow'}],
       say: 'A soft halo around bright areas.'};
     return Response.json({candidates: [{content: {parts: [{text: JSON.stringify(look)}]}}]});
@@ -41,7 +42,7 @@ test('Lite requests Gemini 3.8 first and labels a validated Flash fallback', asy
   await handler({method: 'POST', url: '/api/ai?action=lite', headers: {},
     body: {prompt: 'A more dreamy camera', look: {source: 'camera'}}}, response);
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.5-flash']);
+  assert.deepEqual(models, ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash']);
   assert.equal(data.model, 'gemini-3.5-flash');
   assert.equal(data.fallback, true);
   assert.deepEqual(data.look.effects, [{id: 'cam-bloom', enabled: true, strength: 0.4}]);

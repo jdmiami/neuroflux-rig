@@ -8,7 +8,7 @@ const list = (v, d) => (v || d).split(',').map(s => s.trim()).filter(Boolean);
 const SCENE_MODELS = list(process.env.GEMINI_MODEL, 'gemini-3.8-flash,gemini-3.5-flash,gemini-3.5-flash-lite');
 const FAST_MODELS = list(process.env.GEMINI_FAST_MODEL, 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash');
 const GUIDE_MODELS = list(process.env.GEMINI_GUIDE_MODEL, 'gemini-3.8-flash,gemini-3.5-flash,gemini-3.5-flash-lite');
-const LITE_MODELS = list(process.env.GEMINI_LITE_MODEL, GUIDE_MODELS.join(','));
+const LITE_MODELS = list(process.env.GEMINI_LITE_MODEL, ['gemini-4-hydrogen', ...GUIDE_MODELS].join(','));
 const LIVE_MODEL = (process.env.GEMINI_LIVE_MODEL || 'gemini-3.5-transcribe-live').trim();
 
 const key = () => (process.env.GEMINI_API_KEY || '').trim();
@@ -139,7 +139,7 @@ module.exports = async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || req.socket && req.socket.remoteAddress || '?').split(',')[0].trim();
 
   if (action === 'status') {
-    return send(res, 200, { ok: true, key: keyOK(), models: { scene: WORKS.scene || SCENE_MODELS[0], fast: WORKS.lyrics || FAST_MODELS[0], live: LIVE_MODEL, guide: GUIDE_MODELS[0] } });
+    return send(res, 200, { ok: true, key: keyOK(), models: { scene: WORKS.scene || SCENE_MODELS[0], fast: WORKS.lyrics || FAST_MODELS[0], live: LIVE_MODEL, guide: GUIDE_MODELS[0], lite: LITE_MODELS[0] } });
   }
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method' });
   if (!keyOK()) return send(res, 503, { ok: false, error: 'no_key', message: 'Add your Gemini key as GEMINI_API_KEY in Vercel, then redeploy.' });
