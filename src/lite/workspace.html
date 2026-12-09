@@ -41,8 +41,30 @@
     <section id="liteWalkthrough" class="lite-walkthrough" aria-labelledby="liteWalkTitle" hidden>
       <h1 id="liteWalkTitle" tabindex="-1">Try effects</h1>
       <p class="lite-walk-hint">Flip a switch to see the effect live.</p>
-      <label class="lite-sr" for="liteWalkFilter">Filter effects</label>
-      <input id="liteWalkFilter" type="search" placeholder="Filter by effect name" autocomplete="off">
+      <form id="liteFinderSearch">
+        <label class="lite-sr" for="liteWalkFilter">Filter effects</label>
+        <input id="liteWalkFilter" type="search" maxlength="500" placeholder="Find an effect or describe a look" autocomplete="off">
+        <button type="submit" id="liteFinderAsk">AI Search</button>
+      </form>
+      <div class="lite-finder-actions">
+        <button type="button" id="liteWizardOpen">Wizard</button>
+        <button type="button" id="liteFinderBrowse" hidden>Browse all effects</button>
+      </div>
+      <p id="liteFinderStatus" class="lite-status" role="status"></p>
+      <form id="liteWizardForm" hidden>
+        <fieldset id="liteWizardFields">
+          <legend id="liteWizardQuestion" tabindex="-1"></legend>
+          <div id="liteWizardChoices" class="lite-wizard-choices"></div>
+          <label id="liteWizardCustom" hidden>Your answer
+            <textarea id="liteWizardAnswer" maxlength="500" rows="2"></textarea>
+          </label>
+        </fieldset>
+        <div class="lite-wizard-actions">
+          <button type="button" id="liteWizardBack" hidden>Back</button>
+          <button type="submit" id="liteWizardNext">Continue</button>
+        </div>
+      </form>
+      <button type="button" id="liteFinderSource" class="lite-finder-primary" hidden></button>
       <div id="liteWalkOptions" class="lite-walk-options" role="group" aria-label="Available effects"></div>
       <p id="liteWalkEmpty" role="status" hidden>No matching effects.</p>
       <button type="button" id="liteWalkCancel">Close guide</button>

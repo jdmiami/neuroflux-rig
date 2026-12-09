@@ -264,9 +264,9 @@ function effectRow(row) {
   return section;
 }
 
-function availableEffects() {
-  if (look.effects.length >= MAX_EFFECTS) return [];
-  return effects.filter(effect => effect.source === look.source && !look.effects.some(row =>
+function availableEffects(target = look) {
+  if (target.effects.length >= MAX_EFFECTS) return [];
+  return effects.filter(effect => effect.source === target.source && !target.effects.some(row =>
     row.id === effect.id || (effect.param && byId.get(row.id).param === effect.param)));
 }
 
@@ -281,7 +281,7 @@ function renderEffects() {
   $('liteReset').hidden = guided || look.effects.length === 0;
   $('liteEmpty').hidden = look.effects.length > 0;
   if (guided) {
-    $('liteUnlock').hidden = available.length === 0;
+    $('liteUnlock').hidden = !available.length && !availableEffects(looks[look.source === 'visual' ? 'camera' : 'visual']).length;
     $('liteLibrary').hidden = true;
     return;
   }
@@ -326,16 +326,28 @@ async function ask(event) {
   }
 }
 
+function switchSource(source) {
+  cancelRequest();
+  $('liteCameraStatus').textContent = '';
+  updateLook(looks[source]);
+  say('');
+}
+
 const walkthrough = guided ? mountWalkthrough({
   rail: $('liteEffectsTitle').closest('section'),
   createDraft,
   makeSwitch: effectSwitch,
   makeSliders: effectSliders,
+  getContext: () => ({
+    source: look.source,
+    available: {visual: availableEffects(looks.visual), camera: availableEffects(looks.camera)},
+  }),
+  selectSource: switchSource,
   preview: row => applyLook(row ? {...look, effects: [...look.effects, row]} : look),
-  unlock: row => {
+  unlock: (row, {focus}) => {
     updateLook({...look, effects: [...look.effects, row]}, {retainExpanded: true});
     say(byId.get(row.id).name + ' unlocked.');
-    $('liteEffects').lastElementChild?.querySelector('button').focus();
+    if (focus) $('liteEffects').lastElementChild?.querySelector('button').focus();
   },
 }) : null;
 
@@ -351,7 +363,7 @@ if (guided) {
   $('liteGuidedStatus').hidden = false;
   $('liteUnlock').onclick = () => {
     say('');
-    walkthrough.open(availableEffects());
+    walkthrough.open();
   };
 } else {
   document.querySelector('.lite-assistant').hidden = false;
@@ -374,11 +386,8 @@ for (const button of document.querySelectorAll('.lite-sources button')) {
     if (look.source === button.dataset.source) return;
     const wasGuiding = walkthrough?.active;
     walkthrough?.close({restoreFocus: false});
-    cancelRequest();
-    $('liteCameraStatus').textContent = '';
-    updateLook(looks[button.dataset.source]);
-    say('');
-    if (wasGuiding) walkthrough.open(availableEffects());
+    switchSource(button.dataset.source);
+    if (wasGuiding) walkthrough.open();
   };
 }
 

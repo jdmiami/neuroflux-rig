@@ -67,6 +67,7 @@ async function gemini(pool, name, system, parts, opt) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const gc = { responseMimeType: 'application/json' };
       if (think) gc.thinkingConfig = { thinkingLevel: think };
+      if (opt.schema) gc.responseJsonSchema = opt.schema;
       const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig: gc };
       let r;
       try { r = await post(`${BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, body, opt.timeout); }
@@ -74,7 +75,8 @@ async function gemini(pool, name, system, parts, opt) {
       if (r.status === 200) {
         const c = r.j && r.j.candidates && r.j.candidates[0];
         const text = c && c.content && (c.content.parts || []).filter(p => !p.thought && p.text).map(p => p.text).join('');
-        const out = parseJSON(text);
+        const parsed = parseJSON(text);
+        const out = opt.validate ? opt.validate(parsed) : parsed;
         if (out) { WORKS[name] = model; return { out, model }; }
         last = { status: 502, message: 'Gemini returned no usable JSON' + (c && c.finishReason ? ' (' + c.finishReason + ')' : '') };
         break;
@@ -150,6 +152,19 @@ module.exports = async (req, res) => {
   const ctx = clip(JSON.stringify(body.ctx || {}), 1500);
 
   try {
+    if (action === 'effect-finder') {
+      const finder = require('../lib/effect-finder.cjs');
+      const input = finder.readRequest(body);
+      if (!input) return send(res, 400, {ok: false, message: 'Enter a description or answer of 500 characters or less.'});
+      const r = await gemini(LITE_MODELS, 'effect-finder', finder.FINDER_SYSTEM, [{text: finder.modelInput(input)}], {
+        preferFirst: true,
+        timeout: 9000,
+        schema: finder.responseSchema(input),
+        validate: reply => finder.validateReply(reply, input),
+      });
+      if (r.error) return send(res, 502, {ok: false, message: 'AI could not find effects right now. Try again or browse the library.'});
+      return send(res, 200, {ok: true, ...r.out, model: r.model, fallback: r.model !== LITE_MODELS[0]});
+    }
     if (action === 'lite') {
       if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 500)
         return send(res, 400, { ok: false, message: 'Describe a look in 500 characters or less.' });

@@ -1,12 +1,14 @@
+import {mountEffectFinder} from './effect-finder.js';
+
 const $ = id => document.getElementById(id);
 
-export function mountWalkthrough({rail, createDraft, makeSwitch, makeSliders, preview, unlock}) {
+export function mountWalkthrough({rail, createDraft, makeSwitch, makeSliders, preview, unlock, getContext, selectSource}) {
   const panel = $('liteWalkthrough');
   const title = $('liteWalkTitle');
   const filter = $('liteWalkFilter');
   const options = $('liteWalkOptions');
-  let catalog = [];
   let trial = null;
+  const finder = mountEffectFinder({getContext, selectSource, showOptions});
 
   function clearTrial() {
     if (!trial) return;
@@ -30,6 +32,7 @@ export function mountWalkthrough({rail, createDraft, makeSwitch, makeSliders, pr
     if (sliders.length > 1) {
       const folder = document.createElement('details');
       folder.className = 'lite-walk-folder';
+      folder.open = finder.detailed;
       const summary = document.createElement('summary');
       summary.textContent = 'Settings';
       folder.append(summary, ...sliders);
@@ -45,8 +48,11 @@ export function mountWalkthrough({rail, createDraft, makeSwitch, makeSliders, pr
     commit.setAttribute('aria-label', 'Unlock ' + effect.name);
     commit.onclick = () => {
       const row = trial.row;
-      close({restoreFocus: false});
-      unlock(row);
+      const more = finder.hasOtherMatches(row.id);
+      if (more) clearTrial();
+      else close({restoreFocus: false});
+      unlock(row, {focus: !more});
+      if (more) finder.refreshMatches();
     };
     details.append(commit);
     details.hidden = false;
@@ -77,23 +83,23 @@ export function mountWalkthrough({rail, createDraft, makeSwitch, makeSliders, pr
     return entry;
   }
 
-  function drawOptions() {
+  function showOptions(visible) {
     clearTrial();
-    const query = filter.value.toLowerCase().trim();
-    const visible = catalog.filter(entry => entry.name.toLowerCase().includes(query));
-    options.replaceChildren(...visible.map(option));
-    $('liteWalkEmpty').hidden = visible.length > 0;
+    options.hidden = !visible?.length;
+    options.replaceChildren(...(visible || []).map(option));
+    options.scrollTop = 0;
+    $('liteWalkEmpty').hidden = visible?.length !== 0;
   }
 
   function close({restoreFocus = true} = {}) {
     if (panel.hidden) return;
+    finder.reset();
     clearTrial();
     panel.hidden = true;
     rail.hidden = false;
     if (restoreFocus) $('liteUnlock').focus();
   }
 
-  filter.addEventListener('input', drawOptions);
   $('liteWalkCancel').onclick = () => close();
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape' && (event.target !== filter || !filter.value)) {
@@ -104,14 +110,11 @@ export function mountWalkthrough({rail, createDraft, makeSwitch, makeSliders, pr
 
   return {
     get active() { return !panel.hidden; },
-    open(available) {
-      if (!available.length) return;
-      catalog = available;
-      filter.value = '';
-      options.scrollTop = 0;
+    open() {
+      if (!Object.values(getContext().available).some(entries => entries.length)) return;
       panel.hidden = false;
       rail.hidden = true;
-      drawOptions();
+      finder.browse({clear: true});
       title.focus();
     },
     close,
