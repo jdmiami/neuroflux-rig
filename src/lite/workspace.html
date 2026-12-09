@@ -39,25 +39,13 @@
 
     <p id="liteGuidedStatus" class="lite-status" role="status" hidden></p>
     <section id="liteWalkthrough" class="lite-walkthrough" aria-labelledby="liteWalkTitle" hidden>
-      <ol class="lite-steps" aria-label="Unlock steps">
-        <li aria-current="step">Choose</li>
-        <li>Try</li>
-        <li>Unlock</li>
-      </ol>
-      <h1 id="liteWalkTitle" tabindex="-1">Choose an effect</h1>
-      <p id="liteWalkHint" class="lite-walk-hint"></p>
-      <div id="liteWalkPick">
-        <label class="lite-sr" for="liteWalkFilter">Filter effects</label>
-        <input id="liteWalkFilter" type="search" placeholder="Filter by effect name" autocomplete="off">
-        <div id="liteWalkOptions" class="lite-walk-options" role="group" aria-label="Available effects"></div>
-        <p id="liteWalkEmpty" role="status" hidden>No matching effects.</p>
-      </div>
-      <div id="liteWalkControls" class="lite-effect-detail" hidden></div>
-      <div class="lite-walk-actions">
-        <button type="button" id="liteWalkCancel">Close guide</button>
-        <button type="button" id="liteWalkBack" hidden>Back</button>
-        <button type="button" id="liteWalkNext" hidden>Next</button>
-      </div>
+      <h1 id="liteWalkTitle" tabindex="-1">Try effects</h1>
+      <p class="lite-walk-hint">Flip a switch to see the effect live.</p>
+      <label class="lite-sr" for="liteWalkFilter">Filter effects</label>
+      <input id="liteWalkFilter" type="search" placeholder="Filter by effect name" autocomplete="off">
+      <div id="liteWalkOptions" class="lite-walk-options" role="group" aria-label="Available effects"></div>
+      <p id="liteWalkEmpty" role="status" hidden>No matching effects.</p>
+      <button type="button" id="liteWalkCancel">Close guide</button>
     </section>
 
     <section class="lite-effect-rail" aria-labelledby="liteEffectsTitle">

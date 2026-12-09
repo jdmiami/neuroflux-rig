@@ -347,11 +347,11 @@ if (guided) {
   brand.setAttribute('aria-label', 'Neuroflux Guided, back to cover');
   document.querySelector('.lite-workbench').setAttribute('aria-label', 'Your guided effects menu');
   $('liteEffectsTitle').textContent = 'Your menu';
-  $('liteEmpty').textContent = 'Unlock an effect to try it live and add it here.';
+  $('liteEmpty').textContent = 'The effects you unlock appear here.';
   $('liteGuidedStatus').hidden = false;
   $('liteUnlock').onclick = () => {
     say('');
-    walkthrough.open(availableEffects(), look.source);
+    walkthrough.open(availableEffects());
   };
 } else {
   document.querySelector('.lite-assistant').hidden = false;
@@ -378,7 +378,7 @@ for (const button of document.querySelectorAll('.lite-sources button')) {
     $('liteCameraStatus').textContent = '';
     updateLook(looks[button.dataset.source]);
     say('');
-    if (wasGuiding) walkthrough.open(availableEffects(), look.source);
+    if (wasGuiding) walkthrough.open(availableEffects());
   };
 }
 

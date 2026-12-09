@@ -159,12 +159,6 @@ html[data-nfx-edition=lite] body > :not(.lite, #nogl, script) { display: none !i
 }
 .lite-unlock span { font-size: 22px; font-weight: 400; }
 .lite-walkthrough { animation: lite-reveal .22s ease both; }
-.lite-steps {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0;
-  margin: 0 0 22px; list-style: none; color: var(--muted); font-size: 13px;
-}
-.lite-steps li { border-top: 2px solid var(--rule); padding-top: 8px; }
-.lite-steps [aria-current=step] { color: var(--ink); border-color: var(--ink); font-weight: 700; }
 .lite-walkthrough h1 { font-size: clamp(34px, 5vw, 64px); margin: 0 0 10px; }
 .lite-walk-hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.45; }
 #liteWalkFilter {
@@ -172,28 +166,34 @@ html[data-nfx-edition=lite] body > :not(.lite, #nogl, script) { display: none !i
   border: 1px solid var(--rule); border-radius: 3px; background: #fff; font-size: 16px;
 }
 .lite-walk-options {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
-  max-height: min(32svh, 300px); overflow: auto; overscroll-behavior: contain; padding: 3px;
+  display: grid; gap: 5px; max-height: clamp(180px, 42svh, 380px);
+  overflow: auto; padding: 3px;
 }
-.lite-walk-options button {
-  padding: 5px 8px; border: 1px solid var(--rule); border-radius: 3px; background: #fff;
-  text-align: start; font-size: 14px; overflow-wrap: anywhere;
+.lite-walk-option { border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+.lite-walk-option:focus-within { border-color: var(--ink); }
+.lite-walk-option button.lite-switch {
+  width: 100%; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 11px;
+  font-size: 14px; font-weight: 700; text-align: start; overflow-wrap: anywhere;
 }
-.lite-walk-options button:hover { border-color: var(--ink); }
-.lite-walk-options button:focus-visible { outline-offset: 0; }
+.lite-walk-option button.lite-switch:focus-visible { outline-offset: -2px; }
+.lite-walk-option .lite-track { flex-shrink: 0; }
+.lite-walk-detail { padding: 8px 11px 10px; border-top: 1px solid var(--rule); }
+.lite-walk-folder { margin-bottom: 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); }
+.lite-walk-folder summary {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 9px;
+  cursor: pointer; list-style: none; font-size: 13px; font-weight: 700;
+}
+.lite-walk-folder summary::-webkit-details-marker { display: none; }
+.lite-walk-folder summary::before { content: ''; width: 13px; height: 9px; border: 1px solid currentColor; border-radius: 2px; box-shadow: -1px -2px 0 -1px currentColor; }
+.lite-walk-folder summary::after { content: '+'; margin-left: auto; font-size: 16px; font-weight: 400; }
+.lite-walk-folder[open] summary::after { content: '−'; }
+.lite-walk-folder label { padding: 0 9px; }
+.lite button.lite-walk-commit {
+  display: block; margin-left: auto; padding: 0 14px; border-radius: 3px;
+  background: var(--ink); color: #fff; font-size: 14px; font-weight: 700;
+}
 #liteWalkEmpty { margin: 4px 0 10px; color: var(--muted); font-size: 14px; }
-.lite-walk-compare {
-  display: grid; grid-template-columns: minmax(0, 1fr) 54px; align-items: center;
-  border-block: 1px solid var(--rule); min-height: 50px;
-}
-.lite-walk-compare + label { margin-top: 12px; }
-.lite-walk-actions {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px;
-}
-.lite-walk-actions button { font-size: 14px; }
-#liteWalkCancel { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding-inline: 0; }
-#liteWalkBack { margin-left: auto; }
-#liteWalkNext { background: var(--ink); color: #fff; font-weight: 700; border-radius: 3px; }
+#liteWalkCancel { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding-inline: 0; font-size: 14px; }
 @keyframes lite-reveal { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0; } }
 @media (max-width: 730px) and (orientation: portrait), (max-width: 580px) {
   .lite { display: flex; flex-direction: column; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); gap: 16px; }

@@ -39,32 +39,40 @@ try:
         assert not page.get_by_role('switch').count()
         add = page.get_by_role('button', name='Unlock an effect')
         add.click()
-        page.get_by_role('heading', name='Choose an effect').wait_for()
+        page.get_by_role('heading', name='Try effects').wait_for()
         search = page.get_by_role('searchbox', name='Filter effects')
         search.fill('zzz')
         assert page.get_by_text('No matching effects.').is_visible()
+        search.fill('')
+        glow = page.get_by_role('switch', name='Glow', exact=True)
+        monochrome = page.get_by_role('switch', name='Black & white', exact=True)
+        glow.click()
+        monochrome.click()
+        assert glow.get_attribute('aria-checked') == 'false'
+        assert page.evaluate("NFXRig.interfaceValue('bloom')") == 0
+        assert page.evaluate("NFXRig.interfaceValue('sat')") < 1
         search.fill('glow')
-        page.get_by_role('button', name='Glow', exact=True).click()
-        page.get_by_role('heading', name='Try Glow').wait_for()
-        power = page.get_by_role('switch', name='Glow')
+        assert page.evaluate("NFXRig.interfaceValue('sat')") == 1
+        power = page.get_by_role('switch', name='Glow', exact=True)
+        assert power.get_attribute('aria-checked') == 'false'
+        power.click()
         assert page.evaluate("NFXRig.interfaceValue('bloom')") > 0
         power.click()
         assert page.evaluate("NFXRig.interfaceValue('bloom')") == 0
         power.click()
-        page.get_by_role('button', name='Next').click()
+        assert page.get_by_role('slider', name='Strength').is_visible()
+        assert page.locator('.lite-walk-folder').count() == 0
         page.get_by_role('slider', name='Strength').fill('80')
         assert page.evaluate("Math.abs(NFXRig.interfaceValue('bloom') - 1.08) < 0.001")
-        page.get_by_role('button', name='Back', exact=True).click()
-        page.get_by_role('button', name='Next').click()
         assert page.get_by_role('slider', name='Strength').input_value() == '80'
         page.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / 'neuroflux-guided.png'), animations='disabled')
-        page.get_by_role('button', name='Unlock effect', exact=True).click()
+        page.get_by_role('button', name='Unlock Glow', exact=True).click()
         page.get_by_role('heading', name='Your menu').wait_for()
         assert page.get_by_role('switch', name='Glow').is_visible()
         assert not page.evaluate("!!localStorage.getItem('neuroflux.lite.looks.v1')")
 
         add.click()
-        page.get_by_role('button', name='Black & white').click()
+        page.get_by_role('switch', name='Black & white', exact=True).click()
         assert page.evaluate("NFXRig.interfaceValue('sat')") < 1
         page.get_by_role('button', name='Close guide').click()
         assert page.evaluate("NFXRig.interfaceValue('sat')") == 1
@@ -73,13 +81,15 @@ try:
         page.get_by_role('button', name='Camera', exact=True).click()
         assert not page.evaluate('!!NFXRig.cameraSource().video')
         add.click()
-        page.get_by_role('button', name='Kaleidoscope', exact=True).click()
+        page.get_by_role('switch', name='Kaleidoscope', exact=True).click()
         page.get_by_role('button', name='Turn on camera').click()
         page.wait_for_function('NFXRig.cameraSource().video?.readyState >= 2 && NFXPerformance.cameraFrame')
-        page.get_by_role('button', name='Next').click()
+        folder = page.locator('[data-guide-effect=cam-kaleidoscope] details')
+        assert not page.get_by_role('slider', name='Splits').is_visible()
+        folder.locator('summary').click()
         page.get_by_role('slider', name='Splits').fill('9')
         assert page.evaluate('NFXPerformance.stack.nodes[0].params.count') == 9
-        page.get_by_role('button', name='Unlock effect', exact=True).click()
+        page.get_by_role('button', name='Unlock Kaleidoscope', exact=True).click()
         assert page.get_by_role('switch', name='Kaleidoscope').is_visible()
         assert not page.get_by_role('switch', name='Glow').count()
 
@@ -95,15 +105,15 @@ try:
         page.get_by_role('button', name='Remove from menu').click()
         assert not page.get_by_role('switch', name='Glow').count()
         add.click()
-        assert page.get_by_role('button', name='Glow', exact=True).is_visible()
+        assert page.get_by_role('switch', name='Glow', exact=True).is_visible()
         for width, height in [(320, 568), (844, 390)]:
             page.set_viewport_size({'width': width, 'height': height})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-            assert page.get_by_role('heading', name='Choose an effect').is_visible()
+            assert page.get_by_role('heading', name='Try effects').is_visible()
 
         assert not ai_requests, ai_requests
         assert not errors, errors
-        print('PASS guided entry, local picker, live preview and cancel, strength and splits, unlock, '
+        print('PASS direct switches, single setting inline, multi-setting folder, unlock, '
               'offline persistence, separate sources, removal, and zero AI requests')
         browser.close()
 finally:
