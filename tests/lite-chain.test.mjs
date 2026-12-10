@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 import test from 'node:test';
 
 const require = createRequire(import.meta.url);
-const {chainStages, shuffleChain} = require('../lib/lite-chain.cjs');
+const {chainStages, shuffleChain, auditionTakes} = require('../lib/lite-chain.cjs');
 const {byId, effects, normalizeLook, MAX_EFFECTS} = require('../lib/lite.cjs');
 
 test('Shuffle preserves unlocked rows and their values without exceeding the menu cap', () => {
@@ -26,4 +26,17 @@ test('Visual cards follow render order and camera cards follow stack order', () 
   const shuffled = shuffleChain(camera, 4, {random: () => 0.4});
   assert.equal(shuffled.effects.filter(row => row.enabled).length, 4);
   assert.ok(shuffled.effects.every(row => byId.get(row.id).source === 'camera'));
+});
+
+test('An audition samples three distinct styles and keeps each take independent', () => {
+  for (const source of ['visual', 'camera']) {
+    const initial = normalizeLook({source});
+    const takes = auditionTakes(initial, 3, [], () => 0.73);
+    assert.deepEqual(takes.map(take => take.name), ['Soft', 'Warp', 'Pattern']);
+    assert.equal(new Set(takes.map(take => take.ids.toSorted().join(','))).size, 3);
+    assert.ok(takes.every(take => take.ids.length === 3 && take.look.source === source));
+    takes[0].look.effects[0].enabled = false;
+    assert.ok(takes[1].look.effects.every(row => row.enabled));
+    assert.equal(initial.effects.length, 0);
+  }
 });

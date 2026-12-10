@@ -18,6 +18,10 @@
         <p id="liteCameraStatus" role="status"></p>
       </div>
     </div>
+    <div id="liteAudition" class="lite-audition" hidden>
+      <div id="liteTakeTrack" role="group" aria-label="Audition takes"></div>
+      <button type="button" id="liteChainCompare" aria-label="Hold to compare with original" aria-pressed="false">Compare</button>
+    </div>
   </section>
 
   <section class="lite-workbench" aria-label="AI and effects">
@@ -89,6 +93,10 @@
           </select>
         </div>
         <p id="liteChainNames" role="status"></p>
+        <details id="liteTuneTake">
+          <summary>Tune this take</summary>
+          <div id="liteTuneControls"></div>
+        </details>
         <div class="lite-chain-actions">
           <button type="button" id="liteChainCancel">Cancel</button>
           <button type="button" id="liteChainAgain">Shuffle again</button>
@@ -115,6 +123,7 @@
     <div id="liteLayerDeck" class="lite-layer-deck" aria-label="Effect layer cards"></div>
     <p id="liteLayerInfo" role="status"></p>
     <button type="button" id="liteLayerCamera" hidden>Turn on camera</button>
+    <button type="button" id="liteLayerCompare" aria-label="Hold to compare before this layer" aria-pressed="false" hidden>Compare layer</button>
     <nav class="lite-layer-nav" aria-label="Browse effect layers">
       <button type="button" id="liteLayerPrev" aria-label="Previous layer">‹</button>
       <div id="liteLayerTrack"></div>

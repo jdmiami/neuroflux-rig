@@ -351,6 +351,8 @@ const chainControls = guided ? mountChain({
   },
   clearCameraFrames: () => cameraBridge.renderer?.clearPreviews(),
   enableCamera: openCamera,
+  makeSwitch: effectSwitch,
+  makeSliders: effectSliders,
 }) : null;
 
 const walkthrough = guided ? mountWalkthrough({

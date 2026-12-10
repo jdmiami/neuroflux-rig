@@ -285,3 +285,39 @@ html[data-nfx-edition=lite] body > :not(.lite, #nogl, script) { display: none !i
 #liteLayerTrack { position: relative; display: flex; align-items: center; gap: 5px; overflow: auto; padding: 3px; }
 #liteLayerTrack button { flex: none; padding: 0 9px; border: 1px solid var(--rule); border-radius: 3px; font-size: 13px; }
 #liteLayerTrack [aria-current="step"] { background: var(--ink); color: white; border-color: var(--ink); }
+
+.lite-audition {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; gap: 5px; padding-block: 6px;
+}
+#liteTakeTrack {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: 5px;
+  background: #e9e8e2; touch-action: pan-y;
+}
+#liteTakeTrack button {
+  min-width: 0; padding: 0 4px; border-radius: 3px; font-size: 13px;
+  transition: background .18s ease, color .18s ease;
+}
+#liteTakeTrack [aria-pressed="true"] { background: white; color: var(--ink); font-weight: 700; }
+.lite button:is(#liteChainCompare, #liteLayerCompare) {
+  border: 1px solid var(--ink); border-radius: 4px; font-size: 13px;
+  font-weight: 700; touch-action: none; user-select: none; -webkit-touch-callout: none;
+}
+.lite button:is(#liteChainCompare, #liteLayerCompare)[aria-pressed="true"] {
+  background: var(--ink); color: white;
+}
+#liteChainCompare { min-width: 82px; }
+#liteLayerCompare { justify-self: center; }
+#liteTuneTake { margin: 0 0 10px; border-block: 1px solid var(--rule); }
+#liteTuneTake summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 700; }
+#liteTuneTake summary::-webkit-details-marker { display: none; }
+#liteTuneTake summary::after { content: '+'; }
+#liteTuneTake[open] summary::after { content: '−'; }
+.lite-take-control + .lite-take-control { border-top: 1px solid var(--rule); }
+.lite-take-control > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .lite-monitor:has(#liteAudition:not([hidden])) .lite-stage {
+    height: clamp(100px, calc(100svh - 140px), 330px);
+  }
+}
